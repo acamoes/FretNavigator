@@ -47,7 +47,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `StrummingDiagram.tsx` | Pure SVG render of a strumming pattern (editor + report). |
 | `TabCard.tsx` | Tab (tablature) section editor: keyboard grid + fretboard-click input. |
 | `TuningOptions.tsx` | Tuning `<option>`s grouped by family; shared by the fretboard and tab pickers. |
-| `ChordsCard.tsx` | Chord-grid section editor: a box per chord, with a picker and a position cycler — or, set to **Manual**, a name field, a clickable grid and a start-fret input. |
+| `ChordsCard.tsx` | Chord-grid section editor: a box per chord, with a picker and a position cycler — or, with **✎** pressed, a name field, a clickable grid and a start-fret input. |
 | `TabDiagram.tsx` | Pure HTML render of a tab (editor + report). |
 | `ReportView.tsx` | Consolidated, print-ready page; sections flow continuously and **the browser paginates** (`break-inside: avoid` per section, no JS chunking); renders the diagrams statically. |
 | `IntervalLegend.tsx` | ⚠️ Interval-color legend — **currently orphaned** (defined but imported nowhere; dead code). |

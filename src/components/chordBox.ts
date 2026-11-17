@@ -46,6 +46,34 @@ export function chordBoxIsFilled(box: ChordBox): boolean {
   return chordBoxShape(box) !== null;
 }
 
+/**
+ * Switch a box to drawing by hand, seeded with what it shows (shape and name)
+ * so a catalog chord is the starting point. `id`/`shape` are kept: `custom`
+ * wins while it is set, and they are what `toCatalog` brings back.
+ */
+export function toManual(box: ChordBox): ChordBox {
+  return { ...box, custom: customFromShape(chordBoxShape(box)), name: chordBoxName(box) || undefined };
+}
+
+/** Back to the chord picker: the catalog chord the box held before (or empty). */
+export function toCatalog(box: ChordBox): ChordBox {
+  return { ...box, custom: undefined, name: undefined };
+}
+
+/**
+ * Whether leaving manual would throw work away: the drawing or the name differ
+ * from what entering manual from the catalog chord would give back.
+ */
+export function manualEdited(box: ChordBox): boolean {
+  if (!box.custom) return false;
+  const seed = toManual(toCatalog(box));
+  return (
+    box.custom.baseFret !== seed.custom!.baseFret ||
+    box.custom.frets.some((f, si) => f !== seed.custom!.frets[si]) ||
+    (box.name ?? '').trim() !== (seed.name ?? '')
+  );
+}
+
 /** A manual fingering seeded from a shape (to tweak it), or all open at the nut. */
 export function customFromShape(shape?: ChordShape | null): CustomFingering {
   return {

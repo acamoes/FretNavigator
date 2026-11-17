@@ -12,13 +12,14 @@ import {
 } from '../music-theory';
 import { ChordDiagram } from './ChordDiagram';
 import {
-  chordBoxName,
   chordBoxShape,
-  customFromShape,
+  manualEdited,
   positionIndex,
   setStartFret,
+  toCatalog,
   toggleFret,
   toggleString,
+  toManual,
 } from './chordBox';
 
 interface Props {
@@ -34,12 +35,9 @@ const TYPE_LABELS = SHAPED_CHORD_TYPES.map((id) => ({
   label: getChordType(id)?.symbol || 'maj',
 }));
 
-/** Type-select value of a hand-drawn box; never a real chord type id. */
-const MANUAL = 'manual';
-
 /**
  * Editor for one chords section: a grid of chord boxes, each with a picker —
- * or, set to "Manual", a name field and a grid you click to place the notes.
+ * or, with ✎ pressed, a name field and a grid you click to place the notes.
  */
 export function ChordsCard({ board, section, index, total }: Props) {
   const updateChords = useStore((s) => s.updateChords);
@@ -49,9 +47,11 @@ export function ChordsCard({ board, section, index, total }: Props) {
 
   const commit = (boxes: ChordBox[]) => updateChords(board.id, section.id, { boxes });
 
-  const setBox = (i: number, patch: Partial<ChordBox>) => {
-    commit(section.boxes.map((b, k) => (k === i ? { ...b, ...patch } : b)));
+  const replaceBox = (i: number, box: ChordBox) => {
+    commit(section.boxes.map((b, k) => (k === i ? box : b)));
   };
+
+  const setBox = (i: number, patch: Partial<ChordBox>) => replaceBox(i, { ...section.boxes[i], ...patch });
 
   return (
     <section className="fb-card">
@@ -109,7 +109,7 @@ export function ChordsCard({ board, section, index, total }: Props) {
           const custom = box.custom;
           const parsed = !custom && box.id ? parseChordId(box.id) : null;
           const root = parsed ? parsed.root : 0;
-          const typeId = custom ? MANUAL : parsed ? parsed.type.id : '';
+          const typeId = parsed ? parsed.type.id : '';
           const shapes = !custom && box.id ? chordShapes(box.id) : [];
           const at = positionIndex(box, shapes.length);
           const shape = chordBoxShape(box);
@@ -119,28 +119,29 @@ export function ChordsCard({ board, section, index, total }: Props) {
             setBox(i, { shape: (at + delta + shapes.length) % shapes.length });
           };
 
-          const setType = (value: string) => {
-            if (value === MANUAL) {
-              // Start from what the box shows, so a catalog shape can be tweaked.
-              setBox(i, { id: '', shape: undefined, custom: customFromShape(shape), name: chordBoxName(box) || undefined });
-            } else {
-              // Position resets: a stale index may not exist on the new chord.
-              setBox(i, {
-                id: value ? chordId(root, value) : '',
-                shape: undefined,
-                custom: undefined,
-                name: undefined,
-              });
-            }
+          // Leaving manual brings the catalog chord back; only ask when that
+          // would throw away a drawing or name the user actually changed.
+          const toggleManual = () => {
+            if (!custom) return replaceBox(i, toManual(box));
+            if (manualEdited(box) && !confirm('Discard the hand-drawn chord?')) return;
+            replaceBox(i, toCatalog(box));
           };
 
           const edit = (next: CustomFingering) => setBox(i, { custom: next });
 
           return (
             <div className="chord-box" key={i}>
-              <div className={`chord-box__pick no-print${custom ? ' chord-box__pick--manual' : ''}`}>
-                <div className="dual">
-                  {!custom && (
+              <div className="chord-box__pick no-print">
+                {custom ? (
+                  <input
+                    className="chord-box__name"
+                    value={box.name ?? ''}
+                    placeholder="Name"
+                    aria-label={`Chord ${i + 1} name`}
+                    onChange={(e) => setBox(i, { name: e.target.value })}
+                  />
+                ) : (
+                  <div className="dual">
                     <select
                       aria-label={`Chord ${i + 1} root`}
                       value={root}
@@ -155,17 +156,31 @@ export function ChordsCard({ board, section, index, total }: Props) {
                         </option>
                       ))}
                     </select>
-                  )}
-                  <select aria-label={`Chord ${i + 1} type`} value={typeId} onChange={(e) => setType(e.target.value)}>
-                    <option value="">—</option>
-                    {TYPE_LABELS.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.label}
-                      </option>
-                    ))}
-                    <option value={MANUAL}>Manual</option>
-                  </select>
-                </div>
+                    <select
+                      aria-label={`Chord ${i + 1} type`}
+                      value={typeId}
+                      onChange={(e) =>
+                        setBox(i, { id: e.target.value ? chordId(root, e.target.value) : '', shape: undefined })
+                      }
+                    >
+                      <option value="">—</option>
+                      {TYPE_LABELS.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className={`btn btn--icon chord-box__manual${custom ? ' chord-box__manual--active' : ''}`}
+                  title={custom ? 'Back to the chord picker' : 'Draw this chord by hand'}
+                  aria-pressed={Boolean(custom)}
+                  onClick={toggleManual}
+                >
+                  ✎
+                </button>
                 <button
                   type="button"
                   className="btn btn--icon chord-box__remove"
@@ -175,16 +190,6 @@ export function ChordsCard({ board, section, index, total }: Props) {
                   ×
                 </button>
               </div>
-
-              {custom && (
-                <input
-                  className="chord-box__name no-print"
-                  value={box.name ?? ''}
-                  placeholder="Name"
-                  aria-label={`Chord ${i + 1} name`}
-                  onChange={(e) => setBox(i, { name: e.target.value })}
-                />
-              )}
 
               {/* No name here — the picker (or name field) above already says which chord. */}
               <ChordDiagram

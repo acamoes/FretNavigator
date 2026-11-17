@@ -447,10 +447,11 @@ keeping dim, aug and m7b5 strict.
 positions each. Anything else — Cadd9, D/F#, a voicing of one's own — had no
 way in.
 
-**Decision.** The type select gains a **Manual** option. A manual box stores
-`ChordBox.custom: CustomFingering { frets, baseFret }` plus a free-text `name`,
-and `custom` wins over `id`/`shape`. The grid becomes clickable (`ChordDiagram`
-takes optional `onCellClick` / `onStringClick`): a cell places the string's one
+**Decision.** A **✎ toggle** beside the pickers switches a box to drawing by
+hand. A manual box stores `ChordBox.custom: CustomFingering { frets, baseFret }`
+plus a free-text `name`, and `custom` wins over `id`/`shape`. The grid becomes
+clickable (`ChordDiagram` takes optional `onCellClick` / `onStringClick`): a
+cell places the string's one
 dot or lifts it, the row above the nut toggles open ↔ muted, and **Start fret**
 moves the four-fret window, carrying the fretted notes with it. The pure rules
 live in `components/chordBox.ts`, shared by the editor and the report.
@@ -458,8 +459,16 @@ live in `components/chordBox.ts`, shared by the editor and the report.
 - *A field on `ChordBox`, not a new section kind.* Manual and catalog boxes mix
   freely in one grid, and the report reads both through `chordBoxShape` /
   `chordBoxName`.
-- *Switching to Manual seeds the grid with what the box showed* (shape and
-  name), so a catalog shape is the starting point for a tweak.
+- *A separate ✎ button, not a "Manual" entry in the type select* (which is how
+  it first shipped). Drawing is a mode of the box, not a kind of chord, and
+  hiding it among the chord types made it hard to find and odd to leave. The
+  manual box is always editable — no separate "done" state.
+- *Pressing ✎ seeds the grid with what the box showed* (shape and name), so a
+  catalog shape is the starting point for a tweak. `id`/`shape` stay stored
+  while the box is manual, so pressing ✎ again brings that chord back; it asks
+  for confirmation only when the drawing or name actually changed
+  (`manualEdited`). Boxes saved by the first version have `id: ''` and leave
+  manual as an empty box.
 - *The barre is inferred, not stored* (`inferBarre` in `chordShapes.ts`): the
   lowest fretted fret held on strings at least five apart with every string
   between fretted. Stored, it could disagree with the dots after an edit. The

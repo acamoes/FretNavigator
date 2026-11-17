@@ -1030,8 +1030,8 @@ textarea:focus {
 }
 .chord-grid {
   display: grid;
-  /* Wide enough for "A#" + "m7b5" + the remove button without clipping. */
-  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+  /* Wide enough for "A#" + "m7b5" + the ✎ and remove buttons without clipping. */
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
   gap: var(--md);
   align-items: start;
 }
@@ -1067,22 +1067,37 @@ textarea:focus {
 /* The root needs room for "A#", the type for "m7b5" — an even split starves
    the type select and clips it to a single character. */
 .chord-box__pick select:first-child {
-  flex: 0 0 54px;
+  flex: 0 0 50px;
 }
 .chord-box__pick select:last-child {
   flex: 1 1 auto;
 }
-/* A manual box has no root select: the type select (showing "Manual") is alone
-   and would otherwise inherit the root's narrow first-child width. */
-.chord-box__pick--manual select:first-child {
-  flex: 1 1 auto;
+/* Narrower than a plain icon button: the pick row holds two of them (✎, ×)
+   and the type select still needs room for "m7b5". */
+.chord-box__pick .btn--icon {
+  flex-shrink: 0;
+  padding: 5px 6px;
+  font-size: 14px;
 }
 .chord-box__remove {
-  flex-shrink: 0;
   color: var(--text-muted);
 }
+.chord-box__manual {
+  color: var(--text-muted);
+}
+/* ✎ pressed: the box is drawn by hand. */
+.chord-box__manual--active,
+.chord-box__manual--active:hover {
+  background: var(--brown);
+  border-color: var(--brown);
+  color: var(--white);
+}
+.chord-box__manual--active:hover {
+  background: var(--brown-hover);
+}
+/* In a manual box the name takes the pickers' place in the pick row. */
 .chord-box__name {
-  width: 100%;
+  flex: 1;
   min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);

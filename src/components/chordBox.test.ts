@@ -14,10 +14,13 @@ import {
   chordBoxName,
   chordBoxShape,
   customFromShape,
+  manualEdited,
   positionIndex,
   setStartFret,
+  toCatalog,
   toggleFret,
   toggleString,
+  toManual,
 } from './chordBox';
 
 const X = null;
@@ -75,6 +78,45 @@ describe('manual chord edits', () => {
     expect(bm.frets[0]).toBeNull(); // a copy, not the catalog's array
 
     expect(customFromShape(undefined)).toEqual(fingering([0, 0, 0, 0, 0, 0], 1));
+  });
+});
+
+describe('the ✎ toggle', () => {
+  it('toManual keeps the catalog chord and seeds the drawing and name from it', () => {
+    const box: ChordBox = { id: '11:min', shape: 0 }; // Bm, barre at the 2nd
+    const manual = toManual(box);
+    expect(manual.id).toBe('11:min');
+    expect(manual.shape).toBe(0);
+    expect(manual.custom).toEqual(fingering([X, 2, 4, 4, 3, 2], 2));
+    expect(manual.name).toBe('Bm');
+    expect(chordBoxShape(manual)).toEqual(chordBoxShape(box)); // looks the same, barre included
+  });
+
+  it('toCatalog brings the catalog chord back, so the round trip is lossless', () => {
+    const box: ChordBox = { id: '0:maj', shape: 1 };
+    const back = toCatalog(toManual(box));
+    expect(chordBoxShape(back)).toEqual(chordBoxShape(box));
+    expect(chordBoxName(back)).toBe('C');
+    expect(back.custom).toBeUndefined();
+    expect(back.name).toBeUndefined();
+  });
+
+  it('an empty box goes manual as an all-open grid with no name', () => {
+    const manual = toManual({ id: '' });
+    expect(manual.custom).toEqual(fingering([0, 0, 0, 0, 0, 0], 1));
+    expect(manual.name).toBeUndefined();
+    expect(manualEdited(manual)).toBe(false);
+  });
+
+  it('manualEdited is false until the drawing or the name changes', () => {
+    const manual = toManual({ id: '5:maj' }); // F
+    expect(manualEdited(manual)).toBe(false);
+    expect(manualEdited({ ...manual, name: ' F ' })).toBe(false); // whitespace only
+    expect(manualEdited({ ...manual, custom: toggleFret(manual.custom!, 5, 3) })).toBe(true);
+    expect(manualEdited({ ...manual, custom: toggleString(manual.custom!, 0) })).toBe(true);
+    expect(manualEdited({ ...manual, custom: setStartFret(manual.custom!, 3) })).toBe(true);
+    expect(manualEdited({ ...manual, name: 'Fmaj' })).toBe(true);
+    expect(manualEdited({ id: '5:maj' })).toBe(false); // not manual at all
   });
 });
 
