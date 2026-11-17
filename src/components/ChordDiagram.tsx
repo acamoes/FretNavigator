@@ -1,10 +1,17 @@
-import { ChordShape } from '../music-theory';
+import { CHORD_WINDOW, ChordShape } from '../music-theory';
 
 interface Props {
   /** Omit for a blank grid — an unfilled box in a chord grid. */
   shape?: ChordShape | null;
   /** Chord symbol drawn above the box, e.g. "Bm". */
   name?: string;
+  /**
+   * Makes the grid editable (a manual chord box): a click on a cell reports
+   * the string and the absolute fret under it. Read-only when omitted.
+   */
+  onCellClick?: (stringIndex: number, fret: number) => void;
+  /** Click in the open/muted marker row above the nut, per string. */
+  onStringClick?: (stringIndex: number) => void;
 }
 
 /** A blank grid: nothing fretted, nothing muted, nothing open. */
@@ -20,7 +27,7 @@ const EMPTY: ChordShape = { frets: [], baseFret: 1 };
  * its axes the other way round (fret→x, string→y).
  */
 
-const ROWS = 4; // every shape fits a four-fret window (enforced by a unit test)
+const ROWS = CHORD_WINDOW; // every shape fits a four-fret window (enforced by a unit test)
 const STRINGS = 6;
 /**
  * The side margin has to hold the position label ("11fr", right-aligned against
@@ -30,6 +37,8 @@ const STRINGS = 6;
 const SIDE = 17;
 const GRID_LEFT = SIDE;
 const GRID_TOP = 27;
+/** Top of the open/muted marker row, which is also its click target. */
+const MARK_TOP = 13;
 const STRING_GAP = 9.6;
 const FRET_GAP = 12;
 
@@ -39,17 +48,18 @@ const GRID_BOTTOM = GRID_TOP + ROWS * FRET_GAP;
 const stringX = (si: number) => GRID_LEFT + si * STRING_GAP;
 const fretY = (fret: number, baseFret: number) => GRID_TOP + (fret - baseFret + 0.5) * FRET_GAP;
 
-export function ChordDiagram({ shape, name }: Props) {
+export function ChordDiagram({ shape, name, onCellClick, onStringClick }: Props) {
   const { frets, baseFret, barre } = shape ?? EMPTY;
   const atNut = baseFret === 1;
+  const editable = Boolean(onCellClick || onStringClick);
 
   return (
     <svg
-      className="chord-dia"
+      className={editable ? 'chord-dia chord-dia--editable' : 'chord-dia'}
       viewBox={`0 0 ${GRID_RIGHT + SIDE} ${GRID_BOTTOM + 3}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"
-      aria-label={name ? `${name} chord diagram` : 'Empty chord diagram'}
+      aria-label={name ? `${name} chord diagram` : editable ? 'Chord diagram editor' : 'Empty chord diagram'}
     >
       {name && (
         <text className="chord-dia__name" x={(GRID_LEFT + GRID_RIGHT) / 2} y={11} textAnchor="middle">
@@ -116,6 +126,35 @@ export function ChordDiagram({ shape, name }: Props) {
           <circle className="chord-dia__dot" key={si} cx={stringX(si)} cy={fretY(fret, baseFret)} r={3.4} />
         );
       })}
+
+      {/* Click targets, drawn last so they sit on top: a column per string,
+          one cell per fret row, plus the marker row above the nut. */}
+      {onStringClick &&
+        Array.from({ length: STRINGS }, (_, si) => (
+          <rect
+            key={`s${si}`}
+            className="chord-dia__hit"
+            x={stringX(si) - STRING_GAP / 2}
+            y={MARK_TOP}
+            width={STRING_GAP}
+            height={GRID_TOP - MARK_TOP}
+            onClick={() => onStringClick(si)}
+          />
+        ))}
+      {onCellClick &&
+        Array.from({ length: STRINGS }, (_, si) =>
+          Array.from({ length: ROWS }, (_, r) => (
+            <rect
+              key={`c${si}-${r}`}
+              className="chord-dia__hit"
+              x={stringX(si) - STRING_GAP / 2}
+              y={GRID_TOP + r * FRET_GAP}
+              width={STRING_GAP}
+              height={FRET_GAP}
+              onClick={() => onCellClick(si, baseFret + r)}
+            />
+          )),
+        )}
     </svg>
   );
 }

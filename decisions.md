@@ -439,3 +439,41 @@ that replays all ~400 generated positions through `chordToneRoles` + `pitchAt`:
 no note outside the chord, and no missing tone except the perfect 5th, which real
 voicings drop (the open C7, x32310, has no G) — while a b5 or #5 stays mandatory,
 keeping dim, aug and m7b5 strict.
+
+## 19. Manual chords: a hand-drawn fingering inside a chord box
+**2026-11-17 · Accepted**
+
+**Context.** A chord box could only show catalog shapes (#18): 12 types, 2-3
+positions each. Anything else — Cadd9, D/F#, a voicing of one's own — had no
+way in.
+
+**Decision.** The type select gains a **Manual** option. A manual box stores
+`ChordBox.custom: CustomFingering { frets, baseFret }` plus a free-text `name`,
+and `custom` wins over `id`/`shape`. The grid becomes clickable (`ChordDiagram`
+takes optional `onCellClick` / `onStringClick`): a cell places the string's one
+dot or lifts it, the row above the nut toggles open ↔ muted, and **Start fret**
+moves the four-fret window, carrying the fretted notes with it. The pure rules
+live in `components/chordBox.ts`, shared by the editor and the report.
+
+- *A field on `ChordBox`, not a new section kind.* Manual and catalog boxes mix
+  freely in one grid, and the report reads both through `chordBoxShape` /
+  `chordBoxName`.
+- *Switching to Manual seeds the grid with what the box showed* (shape and
+  name), so a catalog shape is the starting point for a tweak.
+- *The barre is inferred, not stored* (`inferBarre` in `chordShapes.ts`): the
+  lowest fretted fret held on strings at least five apart with every string
+  between fretted. Stored, it could disagree with the dots after an edit. The
+  five-string span is what keeps the open D (xx0232) and the dim/m7b5 grips as
+  dots; a test checks the rule reproduces every multi-string barre in the
+  catalog, so a catalog shape turned manual looks the same.
+- *Free-text name, no chord recognition.* Naming a drawn shape (slash chords,
+  omitted 5ths, enharmonics) is a project of its own; the name is the user's.
+- *No `SCHEMA_VERSION` bump* — only optional fields. But `normalizeChordBoxes`
+  rebuilds every box on every reload (`merge()`), so it had to carry `custom`
+  and `name` explicitly, or manual boxes would vanish on the next load; it also
+  clamps the window and mutes any note outside it. `cloneChordsSection` copies
+  `custom.frets` so a duplicate never shares the array. Both are tested.
+
+**Consequences.** A manual box that is still all open strings with no name
+counts as an editing state and is left out of the report, like an empty box.
+Partial barres (fewer than five strings) draw as separate dots.

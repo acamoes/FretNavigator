@@ -1,15 +1,25 @@
-import { Board, ChordBox, ChordsSection } from '../types';
+import { Board, ChordBox, ChordsSection, CustomFingering } from '../types';
 import { useStore } from '../store/useStore';
 import {
   ALL_PITCH_CLASSES,
   chordId,
   chordShapes,
   getChordType,
+  MAX_BASE_FRET,
   noteName,
   parseChordId,
   SHAPED_CHORD_TYPES,
 } from '../music-theory';
 import { ChordDiagram } from './ChordDiagram';
+import {
+  chordBoxName,
+  chordBoxShape,
+  customFromShape,
+  positionIndex,
+  setStartFret,
+  toggleFret,
+  toggleString,
+} from './chordBox';
 
 interface Props {
   board: Board;
@@ -24,7 +34,13 @@ const TYPE_LABELS = SHAPED_CHORD_TYPES.map((id) => ({
   label: getChordType(id)?.symbol || 'maj',
 }));
 
-/** Editor for one chords section: a grid of chord boxes, each with a picker. */
+/** Type-select value of a hand-drawn box; never a real chord type id. */
+const MANUAL = 'manual';
+
+/**
+ * Editor for one chords section: a grid of chord boxes, each with a picker —
+ * or, set to "Manual", a name field and a grid you click to place the notes.
+ */
 export function ChordsCard({ board, section, index, total }: Props) {
   const updateChords = useStore((s) => s.updateChords);
   const deleteFretboard = useStore((s) => s.deleteFretboard);
@@ -90,48 +106,64 @@ export function ChordsCard({ board, section, index, total }: Props) {
 
       <div className="chord-grid">
         {section.boxes.map((box, i) => {
-          const parsed = box.id ? parseChordId(box.id) : null;
+          const custom = box.custom;
+          const parsed = !custom && box.id ? parseChordId(box.id) : null;
           const root = parsed ? parsed.root : 0;
-          const typeId = parsed ? parsed.type.id : '';
-          const shapes = box.id ? chordShapes(box.id) : [];
-          const at = Math.min(box.shape ?? 0, Math.max(0, shapes.length - 1));
+          const typeId = custom ? MANUAL : parsed ? parsed.type.id : '';
+          const shapes = !custom && box.id ? chordShapes(box.id) : [];
+          const at = positionIndex(box, shapes.length);
+          const shape = chordBoxShape(box);
 
           const step = (delta: number) => {
             if (shapes.length < 2) return;
             setBox(i, { shape: (at + delta + shapes.length) % shapes.length });
           };
 
+          const setType = (value: string) => {
+            if (value === MANUAL) {
+              // Start from what the box shows, so a catalog shape can be tweaked.
+              setBox(i, { id: '', shape: undefined, custom: customFromShape(shape), name: chordBoxName(box) || undefined });
+            } else {
+              // Position resets: a stale index may not exist on the new chord.
+              setBox(i, {
+                id: value ? chordId(root, value) : '',
+                shape: undefined,
+                custom: undefined,
+                name: undefined,
+              });
+            }
+          };
+
+          const edit = (next: CustomFingering) => setBox(i, { custom: next });
+
           return (
             <div className="chord-box" key={i}>
-              <div className="chord-box__pick no-print">
+              <div className={`chord-box__pick no-print${custom ? ' chord-box__pick--manual' : ''}`}>
                 <div className="dual">
-                  <select
-                    aria-label={`Chord ${i + 1} root`}
-                    value={root}
-                    onChange={(e) =>
-                      // Position resets: a stale index may not exist on the new chord.
-                      setBox(i, { id: chordId(Number(e.target.value), typeId || 'maj'), shape: undefined })
-                    }
-                  >
-                    {ALL_PITCH_CLASSES.map((pc) => (
-                      <option key={pc} value={pc}>
-                        {noteName(pc)}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label={`Chord ${i + 1} type`}
-                    value={typeId}
-                    onChange={(e) =>
-                      setBox(i, { id: e.target.value ? chordId(root, e.target.value) : '', shape: undefined })
-                    }
-                  >
+                  {!custom && (
+                    <select
+                      aria-label={`Chord ${i + 1} root`}
+                      value={root}
+                      onChange={(e) =>
+                        // Position resets: a stale index may not exist on the new chord.
+                        setBox(i, { id: chordId(Number(e.target.value), typeId || 'maj'), shape: undefined })
+                      }
+                    >
+                      {ALL_PITCH_CLASSES.map((pc) => (
+                        <option key={pc} value={pc}>
+                          {noteName(pc)}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <select aria-label={`Chord ${i + 1} type`} value={typeId} onChange={(e) => setType(e.target.value)}>
                     <option value="">—</option>
                     {TYPE_LABELS.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.label}
                       </option>
                     ))}
+                    <option value={MANUAL}>Manual</option>
                   </select>
                 </div>
                 <button
@@ -144,21 +176,48 @@ export function ChordsCard({ board, section, index, total }: Props) {
                 </button>
               </div>
 
-              {/* No name here — the picker right above it already says which chord. */}
-              <ChordDiagram shape={shapes[at]} />
+              {custom && (
+                <input
+                  className="chord-box__name no-print"
+                  value={box.name ?? ''}
+                  placeholder="Name"
+                  aria-label={`Chord ${i + 1} name`}
+                  onChange={(e) => setBox(i, { name: e.target.value })}
+                />
+              )}
 
-              {shapes.length > 1 && (
-                <div className="chord-box__positions no-print">
-                  <button type="button" className="btn btn--icon" title="Previous position" onClick={() => step(-1)}>
-                    ‹
-                  </button>
-                  <span>
-                    {at + 1}/{shapes.length}
-                  </span>
-                  <button type="button" className="btn btn--icon" title="Next position" onClick={() => step(1)}>
-                    ›
-                  </button>
-                </div>
+              {/* No name here — the picker (or name field) above already says which chord. */}
+              <ChordDiagram
+                shape={shape}
+                onCellClick={custom ? (si, fret) => edit(toggleFret(custom, si, fret)) : undefined}
+                onStringClick={custom ? (si) => edit(toggleString(custom, si)) : undefined}
+              />
+
+              {custom ? (
+                <label className="chord-box__start no-print">
+                  Start fret
+                  <input
+                    type="number"
+                    min={1}
+                    max={MAX_BASE_FRET}
+                    value={custom.baseFret}
+                    onChange={(e) => edit(setStartFret(custom, Number(e.target.value)))}
+                  />
+                </label>
+              ) : (
+                shapes.length > 1 && (
+                  <div className="chord-box__positions no-print">
+                    <button type="button" className="btn btn--icon" title="Previous position" onClick={() => step(-1)}>
+                      ‹
+                    </button>
+                    <span>
+                      {at + 1}/{shapes.length}
+                    </span>
+                    <button type="button" className="btn btn--icon" title="Next position" onClick={() => step(1)}>
+                      ›
+                    </button>
+                  </div>
+                )
               )}
             </div>
           );

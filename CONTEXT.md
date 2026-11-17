@@ -34,3 +34,19 @@ The note actually heard at a string and fret in the current tuning. Fretboards
 always show sounding pitches, never the note the same shape would give in E
 Standard.
 _Avoid_: shape name, written pitch
+
+### Chord boxes
+
+**Position**:
+One catalog fingering of a chord; a chord box cycles through them.
+_Avoid_: voicing (that is a fretboard chord's chosen notes), inversion
+
+**Manual chord**:
+A chord box whose fingering is drawn by hand instead of picked from the
+catalog, with a free-text name.
+_Avoid_: custom chord
+
+**Start fret**:
+The first fret of a chord box's four-fret window; 1 is at the nut, anything
+higher is labelled "Nfr" beside the grid.
+_Avoid_: base fret (code only), capo

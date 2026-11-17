@@ -98,17 +98,37 @@ export interface TabSection {
 }
 
 /**
- * One chord in a chords section: which chord, and which fingering of it.
+ * A hand-drawn fingering (a manual chord box). Same frets/baseFret meaning as
+ * the music-theory ChordShape; the barre is not stored — it is inferred when
+ * the box is drawn, so it can never disagree with the frets.
+ */
+export interface CustomFingering {
+  /**
+   * Fret per string, low → high: null = muted, 0 = open. Absolute frets, inside
+   * the four-fret window that starts at baseFret. Always one entry per string.
+   */
+  frets: (number | null)[];
+  /** First fret of the window; 1 = at the nut. */
+  baseFret: number;
+}
+
+/**
+ * One chord in a chords section: which chord, and which fingering of it — or,
+ * for a manual box, a fingering drawn by hand.
  *
  * The field on ChordsSection is `boxes`, not `chords`: `migrate` walks every
  * section indiscriminately writing `chords`/`chordId`, and Fretboard.chords is
  * a different thing (ChordEntry[]).
  */
 export interface ChordBox {
-  /** Chord id "<rootPc>:<typeId>", or '' while the box is still empty. */
+  /** Chord id "<rootPc>:<typeId>", or '' while the box is empty or manual. */
   id: string;
   /** Chosen position: an index into chordShapes(id). */
   shape?: number;
+  /** Set = a manual chord, drawn by hand. Wins over `id`/`shape`. */
+  custom?: CustomFingering;
+  /** Free-text name of a manual chord, e.g. "Cadd9/G". */
+  name?: string;
 }
 
 /** A chord grid: the chords of a song, drawn as fingering boxes. */

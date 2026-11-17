@@ -1072,9 +1072,53 @@ textarea:focus {
 .chord-box__pick select:last-child {
   flex: 1 1 auto;
 }
+/* A manual box has no root select: the type select (showing "Manual") is alone
+   and would otherwise inherit the root's narrow first-child width. */
+.chord-box__pick--manual select:first-child {
+  flex: 1 1 auto;
+}
 .chord-box__remove {
   flex-shrink: 0;
   color: var(--text-muted);
+}
+.chord-box__name {
+  width: 100%;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-chip);
+  padding: 4px 6px;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+/* Manual box: every cell and the marker row above the nut is a click target. */
+.chord-dia--editable .chord-dia__hit {
+  fill: var(--brown);
+  fill-opacity: 0;
+  cursor: pointer;
+}
+.chord-dia--editable .chord-dia__hit:hover {
+  fill-opacity: 0.12;
+}
+.chord-box__start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--xs);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.chord-box__start input {
+  width: 52px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-chip);
+  padding: 2px 4px;
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--text);
 }
 .chord-box__positions {
   display: flex;

@@ -140,6 +140,61 @@ describe('sections', () => {
     expect(section.boxes[2]).toEqual({ id: '', shape: undefined });
   });
 
+  // Same trap one level down: normalizeChordBoxes rebuilds every box on every
+  // reload, so a manual box's fields must be carried over explicitly.
+  it('a manual chord box survives normalization', () => {
+    const raw = {
+      sections: [
+        {
+          kind: 'chords',
+          id: 'c1',
+          label: 'Verse',
+          boxes: [{ id: '', custom: { frets: [null, 3, 2, 0, 3, 0], baseFret: 1 }, name: 'Cadd9' }],
+        },
+      ],
+    };
+    const box = (normalizeSections(raw)[0] as ChordsSection).boxes[0];
+
+    expect(box.custom).toEqual({ frets: [null, 3, 2, 0, 3, 0], baseFret: 1 });
+    expect(box.name).toBe('Cadd9');
+  });
+
+  it('cleans junk inside a manual fingering', () => {
+    const raw = {
+      sections: [
+        {
+          kind: 'chords',
+          id: 'c1',
+          label: 'V',
+          boxes: [
+            // fret 9 is outside the 5–8 window; 'x', -1 and 5.5 are not frets; one string missing
+            { id: '', custom: { frets: [5, 9, 'x', -1, 5.5], baseFret: 5 }, name: 42 },
+            { id: '', custom: { frets: [0, 0, 0, 0, 0, 0], baseFret: 0 } }, // bad window start
+            { id: '0:maj', custom: 'nope', name: 'C' }, // no fingering → not manual, name dropped
+          ],
+        },
+      ],
+    };
+    const [a, b, c] = (normalizeSections(raw)[0] as ChordsSection).boxes;
+
+    expect(a.custom).toEqual({ frets: [5, null, null, null, null, null], baseFret: 5 });
+    expect(a.name).toBeUndefined();
+    expect(b.custom!.baseFret).toBe(1);
+    expect(c.custom).toBeUndefined();
+    expect(c.name).toBeUndefined();
+    expect(c.id).toBe('0:maj');
+  });
+
+  it('cloneSection does not share a manual fingering', () => {
+    const section = createChordsSection();
+    section.boxes[0] = { id: '', custom: { frets: [0, 2, 2, 0, 0, 0], baseFret: 1 }, name: 'Em' };
+    const copy = cloneSection(section) as ChordsSection;
+
+    expect(copy.boxes[0]).toEqual(section.boxes[0]);
+    copy.boxes[0].custom!.frets[0] = null;
+    expect(section.boxes[0].custom!.frets[0]).toBe(0);
+  });
+
   it('cloneSection keeps a chords section a chords section', () => {
     const section = createChordsSection();
     section.boxes[0] = { id: '0:maj7', shape: 1 };

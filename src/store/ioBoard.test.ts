@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { ChordsSection } from '../types';
 import { createBoard, createChordsSection, createFretboard, createTabSection } from './factories';
 import { deserializeBoards, serializeBoard, serializeLibrary } from './ioBoard';
 
@@ -21,6 +22,16 @@ describe('library export / import', () => {
     expect(back[0].keyId).toBe('4:minor');
     expect(back[0].bpm).toBe(120);
     expect(back[1].sections.map((s) => s.kind)).toEqual(['fretboard', 'tab', 'chords']);
+  });
+
+  it('keeps a manual chord box through export and import', () => {
+    const chords = createChordsSection();
+    chords.boxes[0] = { id: '', custom: { frets: [null, 5, 7, 7, 6, 5], baseFret: 5 }, name: 'D' };
+    const back = deserializeBoards(serializeLibrary([createBoard({ sections: [chords] })]));
+    const box = (back[0].sections[0] as ChordsSection).boxes[0];
+
+    expect(box.custom).toEqual({ frets: [null, 5, 7, 7, 6, 5], baseFret: 5 });
+    expect(box.name).toBe('D');
   });
 
   it('reads a single-board file too, so one Import button serves both', () => {

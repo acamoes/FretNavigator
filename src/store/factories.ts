@@ -3,13 +3,14 @@ import {
   ChordBox,
   ChordEntry,
   ChordsSection,
+  CustomFingering,
   Fretboard,
   Section,
   StrummingPattern,
   TabColumn,
   TabSection,
 } from '../types';
-import { getTuning } from '../music-theory';
+import { CHORD_WINDOW, getTuning, MAX_BASE_FRET } from '../music-theory';
 
 /** A blank one-bar strumming pattern: 8 rest slots (1 & 2 & 3 & 4 &). */
 export function createStrummingPattern(): StrummingPattern {
@@ -75,14 +76,40 @@ export function createChordsSection(): ChordsSection {
   };
 }
 
+/**
+ * Coerce a stored hand-drawn fingering: always six strings, a window start in
+ * range, and no fretted note outside the window it is drawn in (muted instead).
+ */
+function normalizeFingering(raw: unknown): CustomFingering | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const c = raw as { frets?: unknown; baseFret?: unknown };
+  if (!Array.isArray(c.frets)) return undefined;
+  const raws = c.frets as unknown[];
+  const base = c.baseFret as number;
+  const baseFret = Number.isInteger(base) && base >= 1 && base <= MAX_BASE_FRET ? base : 1;
+  const inWindow = (f: unknown): f is number =>
+    Number.isInteger(f) && (f as number) >= baseFret && (f as number) < baseFret + CHORD_WINDOW;
+  // Chord boxes are six-string (see ChordDiagram).
+  const frets = Array.from({ length: 6 }, (_, si) => {
+    const f = raws[si];
+    return f === 0 ? 0 : inWindow(f) ? f : null;
+  });
+  return { frets, baseFret };
+}
+
 /** Coerce persisted/imported data into clean chord boxes. */
 function normalizeChordBoxes(raw: unknown): ChordBox[] {
   if (!Array.isArray(raw)) return [];
   return raw.map((b) => {
-    const box = (b ?? {}) as { id?: unknown; shape?: unknown };
+    const box = (b ?? {}) as { id?: unknown; shape?: unknown; custom?: unknown; name?: unknown };
+    // merge() runs this on every reload: a field not carried over here is
+    // silently erased from saved data, so manual boxes need theirs.
+    const custom = normalizeFingering(box.custom);
     return {
       id: typeof box.id === 'string' ? box.id : '',
       shape: Number.isInteger(box.shape) && (box.shape as number) >= 0 ? (box.shape as number) : undefined,
+      custom,
+      name: custom && typeof box.name === 'string' && box.name ? box.name : undefined,
     };
   });
 }
@@ -191,7 +218,10 @@ export function cloneChordsSection(section: ChordsSection, label?: string): Chor
     ...section,
     id: uid('chords'),
     label: label ?? `${section.label} (copy)`,
-    boxes: section.boxes.map((b) => ({ ...b })),
+    boxes: section.boxes.map((b) => ({
+      ...b,
+      custom: b.custom ? { frets: [...b.custom.frets], baseFret: b.custom.baseFret } : undefined,
+    })),
   };
 }
 

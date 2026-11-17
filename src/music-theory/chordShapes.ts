@@ -25,6 +25,12 @@ export interface ChordShape {
 
 const X = null;
 
+/** Frets a chord box shows: every shape fits this window (enforced by a test). */
+export const CHORD_WINDOW = 4;
+
+/** Highest first fret of a window, so it still ends on a 24-fret neck. */
+export const MAX_BASE_FRET = 25 - CHORD_WINDOW;
+
 /** The chord types this module can draw, in picker order. */
 export const SHAPED_CHORD_TYPES = [
   'maj',
@@ -182,6 +188,27 @@ export function chordShapes(id: string): ChordShape[] {
       return true;
     })
     .sort((a, b) => a.baseFret - b.baseFret);
+}
+
+/**
+ * The barre a hand-drawn fingering implies, if any: the lowest fretted fret,
+ * held by strings at least five apart (inclusive) with every string between
+ * them fretted too — a full barre, like F 133211 or Bm x24432. A muted or open
+ * string in between breaks it. Shorter spans stay as dots: the open D (xx0232)
+ * or the dim shapes would otherwise grow a barre nobody draws.
+ *
+ * Reproduces every multi-string barre in the catalog above, so a catalog shape
+ * turned into a manual one looks the same.
+ */
+export function inferBarre(frets: (number | null)[]): ChordShape['barre'] {
+  const fretted = frets.filter((f): f is number => f !== null && f > 0);
+  if (fretted.length === 0) return undefined;
+  const fret = Math.min(...fretted);
+  const from = frets.indexOf(fret);
+  const to = frets.lastIndexOf(fret);
+  if (to - from + 1 < 5) return undefined;
+  const held = frets.slice(from, to + 1).every((f) => f !== null && f > 0);
+  return held ? { fret, from, to } : undefined;
 }
 
 /** The lowest position for a chord, or null if there is no shape for it. */

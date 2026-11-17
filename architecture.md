@@ -38,7 +38,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `BoardView.tsx` | Edit one board: name/description, `StrummingEditor`, `KeyPanel`, the ordered list of **sections** (`FretboardCard` / `TabCard`), "+ Add fretboard" / "+ Add tab". |
 | `KeyPanel.tsx` | Board-level song-key picker + "Apply to all fretboards"; hosts `KeyTable`. |
 | `KeyTable.tsx` | Pure render of a key's notes + diatonic chords/degrees, with a chord diagram per degree (editor + report). |
-| `ChordDiagram.tsx` | Pure SVG chord box (fingering grid, X/O, barre, "5fr" label). |
+| `ChordDiagram.tsx` | Pure SVG chord box (fingering grid, X/O, barre, "5fr" label); optional click handlers make the grid editable (manual chords). |
 | `FretboardCard.tsx` | One interactive fretboard section: controls + diagram + brush; owns transient local state (chord focus/refine). |
 | `FretboardControls.tsx` | Tuning, frets, capo, notes/intervals, key, chord progression. |
 | `FretboardDiagram.tsx` | **SVG renderer** of a fretboard model (interactive *or* static); shared by the card **and** the report. |
@@ -47,7 +47,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `StrummingDiagram.tsx` | Pure SVG render of a strumming pattern (editor + report). |
 | `TabCard.tsx` | Tab (tablature) section editor: keyboard grid + fretboard-click input. |
 | `TuningOptions.tsx` | Tuning `<option>`s grouped by family; shared by the fretboard and tab pickers. |
-| `ChordsCard.tsx` | Chord-grid section editor: a box per chord, with a picker and a position cycler. |
+| `ChordsCard.tsx` | Chord-grid section editor: a box per chord, with a picker and a position cycler — or, set to **Manual**, a name field, a clickable grid and a start-fret input. |
 | `TabDiagram.tsx` | Pure HTML render of a tab (editor + report). |
 | `ReportView.tsx` | Consolidated, print-ready page; sections flow continuously and **the browser paginates** (`break-inside: avoid` per section, no JS chunking); renders the diagrams statically. |
 | `IntervalLegend.tsx` | ⚠️ Interval-color legend — **currently orphaned** (defined but imported nowhere; dead code). |
@@ -61,7 +61,8 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `src/music-theory/scales.ts` | Scale/key formulas, `parseKeyId`. |
 | `src/music-theory/chords.ts` | Chord formulas, `chordToneRoles`, `parseChordId`, `chordDisplayName`. |
 | `src/music-theory/harmony.ts` | `keySummary()`: a key's letter-spelled notes + its diatonic triads/sevenths with roman numerals. |
-| `src/music-theory/chordShapes.ts` | `chordShapes()`: curated guitar fingerings — every position of each chord, 12 chord types, standard tuning. |
+| `src/components/chordBox.ts` | What a chord box draws and is called (`chordBoxShape`/`chordBoxName`, catalog or manual), and the manual edits (`toggleFret`, `toggleString`, `setStartFret`). Shared by `ChordsCard` and the report. (Lives in `components/` but is pure.) |
+| `src/music-theory/chordShapes.ts` | `chordShapes()`: curated guitar fingerings — every position of each chord, 12 chord types, standard tuning; `inferBarre()` for hand-drawn fingerings. |
 | `src/music-theory/fretboard.ts` | `TUNINGS` (6-string, grouped by `TUNING_FAMILIES`), `getTuning`, `pitchAt` (string+fret → pitch), inlay dots. |
 | `src/music-theory/index.ts` | Barrel re-exporting the seven modules above. |
 
@@ -76,7 +77,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 ### Types
 | File | Role |
 | --- | --- |
-| `src/types.ts` | Domain model: `Board` (incl. optional `bpm`/`keyId`/`strumming`), `Section` (= `Fretboard \| TabSection \| ChordsSection`), `Fretboard`, `TabSection`/`TabColumn`, `ChordsSection`/`ChordBox`, `ChordEntry`, `SelectedNote`, `StrummingPattern`, `NoteStyle`, `SCHEMA_VERSION`. Imported almost everywhere. **A new `Section` kind must get its own branch in `normalizeSection` and `cloneSection` — both fall back to "fretboard".** |
+| `src/types.ts` | Domain model: `Board` (incl. optional `bpm`/`keyId`/`strumming`), `Section` (= `Fretboard \| TabSection \| ChordsSection`), `Fretboard`, `TabSection`/`TabColumn`, `ChordsSection`/`ChordBox` (+ `CustomFingering` for manual chords), `ChordEntry`, `SelectedNote`, `StrummingPattern`, `NoteStyle`, `SCHEMA_VERSION`. Imported almost everywhere. **A new `Section` kind must get its own branch in `normalizeSection` and `cloneSection` — both fall back to "fretboard".** |
 
 ## Tests (Vitest, co-located `*.test.ts`, run with `npm test`)
 - `src/music-theory/music-theory.test.ts` — music theory (notes, intervals, scales, chords, diatonic harmony).
@@ -84,6 +85,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 - `src/store/factories.test.ts` — factories, `normalizeSections`, clones, strumming/tab.
 - `src/store/ioBoard.test.ts` — export/import round trip (library + single board, legacy and junk files).
 - `src/music-theory/chordShapes.test.ts` — every shape replayed through the theory (right notes, four-fret window).
+- `src/components/chordBox.test.ts` — manual chord edits, what a box draws/prints, `inferBarre` against the catalog.
 
 ## Build / config / deploy
 - `vite.config.ts` — Vite + React plugin; `base = /FretNavigator/` in production; Vitest config.
