@@ -63,3 +63,21 @@ Picking with the side of the picking hand resting on the strings by the bridge,
 so the notes keep their pitch but sound short and muffled; marked "P.M." over
 the stretch of tab it covers.
 _Avoid_: muted note, x, chug
+
+### Fretboards
+
+**Pinned note**:
+A note marked by hand on a fretboard, painted with its own fill and outline.
+_Avoid_: selected note (code only), dot
+
+**Root**:
+The note a fretboard's intervals are measured from: the one chosen for it, or
+else its first pinned note.
+_Avoid_: tonic (that belongs to a key)
+
+**Interval brush**:
+Painting pinned notes by their interval from the root, one color per degree
+(root red, 2nd brown, 3rd green, 4th teal, 5th blue, 6th orange, 7th purple); an
+altered note takes its degree's color, the tritone counting as a flat 5th. A
+note keeps the color it was painted with when the root later changes.
+_Avoid_: intervals mode (that is the live labelling of every note), degree colors

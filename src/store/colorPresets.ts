@@ -1,4 +1,5 @@
 import { NoteStyle } from '../types';
+import { INTERVALS, intervalFrom } from '../music-theory';
 
 export interface ColorPreset {
   name: string;
@@ -64,3 +65,16 @@ export const DEFAULT_NOTE_STYLE: NoteStyle = {
   stroke: COLOR_PRESETS[0].stroke,
   strokeStyle: 'solid',
 };
+
+/**
+ * What the interval brush paints at pitch class `pc` when the root is `root`:
+ * the interval's fill and outline, keeping the brush's dashed/solid choice.
+ * Computed once, at the click — the pinned note doesn't follow later root changes.
+ */
+export function intervalBrushStyle(root: number, pc: number, brush: NoteStyle): NoteStyle {
+  const { color, stroke } = intervalFrom(root, pc);
+  return { fill: color, stroke, strokeStyle: brush.strokeStyle };
+}
+
+/** The seven degrees the interval brush's legend shows (semitones from the root). */
+export const BRUSH_DEGREES = [0, 2, 4, 5, 7, 9, 11].map((s) => INTERVALS[s]);

@@ -1463,6 +1463,54 @@ textarea:focus {
   padding: 0;
   background: none;
 }
+/* Fill/outline while the interval brush is on: still clickable (it turns the
+   interval brush off), just visibly not in charge. */
+.brush__section--dim {
+  opacity: 0.4;
+  transition: opacity 0.14s ease;
+}
+.brush__section--dim:hover {
+  opacity: 0.75;
+}
+.brush__root {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+/* The interval brush's swatch is its own legend: one dot per degree. */
+.brush__degrees {
+  align-self: flex-start; /* don't stretch to the label's width */
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.14s ease, box-shadow 0.14s ease;
+}
+.brush__degrees:hover {
+  opacity: 0.85;
+}
+.brush__degrees--active {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--brown);
+}
+.brush__degree {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid;
+  font-family: var(--font);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+}
 .brush__field {
   display: inline-flex;
   align-items: center;

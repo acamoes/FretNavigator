@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Board, Fretboard, NoteStyle } from '../types';
 import { useStore } from '../store/useStore';
-import { DEFAULT_NOTE_STYLE } from '../store/colorPresets';
-import { chordDisplayName, chordToneRoles, getTuning, pitchAt } from '../music-theory';
+import { DEFAULT_NOTE_STYLE, intervalBrushStyle } from '../store/colorPresets';
+import { chordDisplayName, chordToneRoles, getTuning, noteName, pitchAt } from '../music-theory';
+import { effectiveRootNote } from './fretboardLayout';
 import { FretboardControls } from './FretboardControls';
 import { FretboardDiagram } from './FretboardDiagram';
 import { NoteBrush } from './NoteBrush';
@@ -21,6 +22,8 @@ function sameStyle(a: NoteStyle, b: NoteStyle): boolean {
 /** One interactive fretboard within a board (header + controls + diagram). */
 export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
   const [brush, setBrush] = useState<NoteStyle>(DEFAULT_NOTE_STYLE);
+  // Transient, like the brush: paint each clicked note by its interval from the root.
+  const [byInterval, setByInterval] = useState(false);
   // Transient: which chord of the progression is isolated (null = show all).
   const [focusedChordIndex, setFocusedChordIndex] = useState<number | null>(null);
   // Transient: chord being refined ("select notes to keep") + the draft selection.
@@ -35,6 +38,7 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
   const setNoteStyle = useStore((s) => s.setNoteStyle);
   const clearSelectedNotes = useStore((s) => s.clearSelectedNotes);
 
+  const brushRoot = effectiveRootNote(fb);
   const focusedChord = focusedChordIndex !== null ? fb.chords[focusedChordIndex] : undefined;
   const refining = refiningChordIndex !== null;
 
@@ -96,13 +100,22 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
       return;
     }
 
+    // Interval brush: the color follows from the note's interval to the root. With
+    // no root yet, the clicked note is the root (and, pinned first, becomes it).
+    let style = brush;
+    if (byInterval) {
+      const tuning = getTuning(fb.tuningId) ?? getTuning('standard')!;
+      const pc = pitchAt(tuning.strings[stringIndex], fret);
+      style = intervalBrushStyle(brushRoot ?? pc, pc, brush);
+    }
+
     const existing = fb.selectedNotes.find((n) => n.stringIndex === stringIndex && n.fret === fret);
-    if (existing && !sameStyle(existing.style, brush)) {
+    if (existing && !sameStyle(existing.style, style)) {
       // Recolor with the current brush instead of toggling off.
-      setNoteStyle(board.id, fb.id, stringIndex, fret, brush);
+      setNoteStyle(board.id, fb.id, stringIndex, fret, style);
     } else {
       // Add if empty, or remove if it already matches the brush.
-      toggleNote(board.id, fb.id, stringIndex, fret, brush);
+      toggleNote(board.id, fb.id, stringIndex, fret, style);
     }
   };
 
@@ -218,7 +231,13 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
       </div>
 
       <div className="fb-card__footer no-print">
-        <NoteBrush value={brush} onChange={setBrush} />
+        <NoteBrush
+          value={brush}
+          onChange={setBrush}
+          byInterval={byInterval}
+          onByIntervalChange={setByInterval}
+          rootName={brushRoot === null ? null : noteName(brushRoot, fb.preferFlats)}
+        />
         {fb.selectedNotes.length > 0 && (
           <button
             type="button"

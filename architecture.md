@@ -42,7 +42,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `FretboardCard.tsx` | One interactive fretboard section: controls + diagram + brush; owns transient local state (chord focus/refine). |
 | `FretboardControls.tsx` | Tuning, frets, capo, notes/intervals, key, chord progression. |
 | `FretboardDiagram.tsx` | **SVG renderer** of a fretboard model (interactive *or* static); shared by the card **and** the report. |
-| `NoteBrush.tsx` | Color/outline brush for pinning notes. |
+| `NoteBrush.tsx` | Color/outline brush for pinning notes, plus the **By interval** brush (each note takes its interval's color from the root). |
 | `StrummingEditor.tsx` | Board-level strumming pattern editor (palette). |
 | `StrummingDiagram.tsx` | Pure SVG render of a strumming pattern (editor + report). |
 | `TabCard.tsx` | Tab (tablature) section editor: keyboard grid + fretboard-click input; `x` writes a muted note, `m` palm-mutes the column. |
@@ -57,7 +57,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | --- | --- |
 | `src/components/fretboardLayout.ts` | The **heart**: `buildFretboardModel()` turns a `Fretboard` into geometry + a per-cell highlight model (priority `manual > chord > key > interval > plain`). Also `effectiveRootNote`, `computeHighlight`, `GEOM`. (Lives in `components/` but is pure.) |
 | `src/music-theory/notes.ts` | Pitch classes 0–11, note naming, `mod12`. |
-| `src/music-theory/intervals.ts` | Interval labels + color convention. |
+| `src/music-theory/intervals.ts` | Interval labels + the one interval color convention (a color per degree; altered notes share it). |
 | `src/music-theory/scales.ts` | Scale/key formulas, `parseKeyId`. |
 | `src/music-theory/chords.ts` | Chord formulas, `chordToneRoles`, `parseChordId`, `chordDisplayName`. |
 | `src/music-theory/harmony.ts` | `keySummary()`: a key's letter-spelled notes + its diatonic triads/sevenths with roman numerals. |
@@ -71,7 +71,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | --- | --- |
 | `src/store/useStore.ts` | The **Zustand store**: `boards` + all actions (board / section / fretboard / tab / note level); `persist` config with `version = SCHEMA_VERSION`; `migrate()` + `merge()` (self-heal via `normalizeSections`/`normalizeChords`); `useBoard` selector. Writes to `localStorage`. |
 | `src/store/factories.ts` | Constructors + normalizers: `createBoard/createFretboard/createTabSection/createStrummingPattern`, `clone*`, `normalizeChords/normalizeSections`, `uid`. |
-| `src/store/colorPresets.ts` | Color palettes (brush, `CHORD_PALETTE`, default note style). |
+| `src/store/colorPresets.ts` | Color palettes (brush, `CHORD_PALETTE`, default note style) and `intervalBrushStyle` (what the interval brush paints). |
 | `src/store/ioBoard.ts` | JSON export/import: one board (`downloadBoard`) or the whole library (`downloadLibrary`); `deserializeBoards` reads either shape. |
 
 ### Types
@@ -86,6 +86,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 - `src/store/ioBoard.test.ts` — export/import round trip (library + single board, legacy and junk files).
 - `src/music-theory/chordShapes.test.ts` — every shape replayed through the theory (right notes, four-fret window).
 - `src/components/chordBox.test.ts` — manual chord edits, what a box draws/prints, `inferBarre` against the catalog.
+- `src/store/colorPresets.test.ts` — the interval brush: a color per degree, altered notes, the 2nd vs the default pin brown.
 
 ## Build / config / deploy
 - `vite.config.ts` — Vite + React plugin; `base = /FretNavigator/` in production; Vitest config.

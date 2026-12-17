@@ -538,3 +538,43 @@ added to `normalizeTabColumns` and `cloneTabSection` (tested).
 long palm-muted passage means one keypress per column. A whole-column x (a
 muted strum across all strings) takes one x per string; a shortcut for it was
 considered and left out until it's needed.
+
+## 21. Interval brush: pinned notes colored by their interval from the root
+**2026-12-17 · Accepted**
+
+**Context.** While pinning a scale or an arpeggio you want each note's role at a
+glance: click the root, then every other note should come out in its degree's
+color (root red, 2nd brown, 3rd green, 4th teal, 5th blue, 6th orange, 7th
+purple). The app already had an interval color table in `intervals.ts`, but
+only the orphaned `IntervalLegend` used it, and its colors disagreed with these
+(3rds orange/ochre, 4th green, 6th teal).
+
+**Decision.** A **By interval** section in `NoteBrush`, beside Fill and Outline.
+While it's on, a click pins the note with `intervalBrushStyle(root, pc, brush)`
+(`store/colorPresets.ts`): the interval's fill and matching outline, keeping the
+brush's dashed/solid choice. The root is `effectiveRootNote` — the Root
+dropdown, else the first pinned note — and with neither, the clicked note itself,
+so on an empty fretboard the first click is the root and comes out red.
+
+- *A brush, not a live mode.* The color is computed at the click and stored like
+  any pinned note's; changing the root later does **not** repaint. A live
+  version would need a new kind of pinned note (style derived at render time),
+  a model change and a schema bump. Live interval reading already exists as
+  Intervals display mode; this is for painting.
+- *One color per degree, altered notes included.* b3 is green like 3, b7 purple
+  like 7, b2 brown, b6 orange. The tritone counts as b5 (blue) and semitone 8 is
+  spelled b6 — the more common spellings (m7b5, blues; natural minor). The
+  `#5` label in `INTERVALS` was renamed `b6` to match.
+- *One convention.* The old table in `intervals.ts` was replaced, not kept beside
+  the new one; `IntervalInfo` gained a `stroke` so the brush's outline matches.
+- *The 2nd is a lighter camel brown*, not the palette's Brown: that is the
+  default pin color, and a 2nd would look like an unpainted note.
+  `colorPresets.test.ts` holds that line, along with the altered-note rule.
+- *Transient, like the rest of the brush* (local state in `FretboardCard`).
+  Fill and Outline dim while it's on; picking either turns it back off, so they
+  never look selectable but dead.
+
+**Consequences.** No data-model change: interval-painted notes are ordinary
+pinned notes, so the report, export and recoloring all just work. The flip side
+is that they don't know they were interval-painted — change the root and they
+stay colored for the old one; repaint them by clicking with the brush on.
