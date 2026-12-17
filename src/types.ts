@@ -72,10 +72,16 @@ export interface StrummingPattern {
   slots: StrumSlot[];
 }
 
-/** One time column of a tab: a fret per string (null = string not played). */
+/** A muted note in a tab: the string is struck but damped, written "x". */
+export const TAB_MUTE = 'x';
+
+/** One tab cell: a fret, a muted note ("x"), or null = string not played. */
+export type TabCell = number | typeof TAB_MUTE | null;
+
+/** One time column of a tab: a cell per string. */
 export interface TabColumn {
   /** Indexed by stringIndex (0 = lowest string), like SelectedNote. */
-  frets: (number | null)[];
+  frets: TabCell[];
   /** Draw a barline immediately before this column. */
   bar?: boolean;
   /** Free-text label drawn above this column (chord/note name, e.g. "A#m7"). */
@@ -85,6 +91,12 @@ export interface TabColumn {
    * Which of the two it is follows from the frets, so only the tie is stored.
    */
   slurs?: number[];
+  /**
+   * Palm mute over this column (the whole picking hand, so every string). Runs
+   * of neighbouring palm-muted columns are drawn as one "P.M. - - -┘" span;
+   * the span itself is not stored.
+   */
+  palmMute?: boolean;
 }
 
 /** A guitar tablature section (a solo written as fret numbers over time). */

@@ -50,3 +50,16 @@ _Avoid_: custom chord
 The first fret of a chord box's four-fret window; 1 is at the nut, anything
 higher is labelled "Nfr" beside the grid.
 _Avoid_: base fret (code only), capo
+
+### Tabs
+
+**Muted note**:
+A string struck while damped, so it gives a percussive hit with no pitch;
+written `x` in a tab cell in place of a fret.
+_Avoid_: dead note, ghost note, palm mute
+
+**Palm mute**:
+Picking with the side of the picking hand resting on the strings by the bridge,
+so the notes keep their pitch but sound short and muffled; marked "P.M." over
+the stretch of tab it covers.
+_Avoid_: muted note, x, chug

@@ -45,7 +45,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `NoteBrush.tsx` | Color/outline brush for pinning notes. |
 | `StrummingEditor.tsx` | Board-level strumming pattern editor (palette). |
 | `StrummingDiagram.tsx` | Pure SVG render of a strumming pattern (editor + report). |
-| `TabCard.tsx` | Tab (tablature) section editor: keyboard grid + fretboard-click input. |
+| `TabCard.tsx` | Tab (tablature) section editor: keyboard grid + fretboard-click input; `x` writes a muted note, `m` palm-mutes the column. |
 | `TuningOptions.tsx` | Tuning `<option>`s grouped by family; shared by the fretboard and tab pickers. |
 | `ChordsCard.tsx` | Chord-grid section editor: a box per chord, with a picker and a position cycler — or, with **✎** pressed, a name field, a clickable grid and a start-fret input. |
 | `TabDiagram.tsx` | Pure HTML render of a tab (editor + report). |
@@ -77,7 +77,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 ### Types
 | File | Role |
 | --- | --- |
-| `src/types.ts` | Domain model: `Board` (incl. optional `bpm`/`keyId`/`strumming`), `Section` (= `Fretboard \| TabSection \| ChordsSection`), `Fretboard`, `TabSection`/`TabColumn`, `ChordsSection`/`ChordBox` (+ `CustomFingering` for manual chords), `ChordEntry`, `SelectedNote`, `StrummingPattern`, `NoteStyle`, `SCHEMA_VERSION`. Imported almost everywhere. **A new `Section` kind must get its own branch in `normalizeSection` and `cloneSection` — both fall back to "fretboard".** |
+| `src/types.ts` | Domain model: `Board` (incl. optional `bpm`/`keyId`/`strumming`), `Section` (= `Fretboard \| TabSection \| ChordsSection`), `Fretboard`, `TabSection`/`TabColumn`/`TabCell` (a fret, `"x"` = muted note, or empty; `palmMute` per column), `ChordsSection`/`ChordBox` (+ `CustomFingering` for manual chords), `ChordEntry`, `SelectedNote`, `StrummingPattern`, `NoteStyle`, `SCHEMA_VERSION`. Imported almost everywhere. **A new `Section` kind must get its own branch in `normalizeSection` and `cloneSection` — both fall back to "fretboard".** |
 
 ## Tests (Vitest, co-located `*.test.ts`, run with `npm test`)
 - `src/music-theory/music-theory.test.ts` — music theory (notes, intervals, scales, chords, diatonic harmony).

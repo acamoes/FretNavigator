@@ -53,7 +53,7 @@ function hasSlur(c: TabColumn, next: TabColumn | undefined, si: number): boolean
 function slurName(c: TabColumn, next: TabColumn | undefined, si: number): string {
   const from = c.frets[si];
   const to = next?.frets[si];
-  if (from == null || to == null) return 'slur';
+  if (typeof from !== 'number' || typeof to !== 'number') return 'slur';
   return to > from ? 'hammer-on' : to < from ? 'pull-off' : 'slur';
 }
 
@@ -87,6 +87,8 @@ export function TabDiagram({
   // Print: only when there is something to show, so unannotated tabs keep
   // exactly the density they have today.
   const showAnnotations = variant === 'editor' || tab.columns.some((c) => c.annotation?.trim());
+  // Only when used, in both variants: it's set from the keyboard, not by clicking the row.
+  const showPalmMute = tab.columns.some((c) => c.palmMute);
 
   // Print wraps to the page width (fixed); the editor measures its container.
   const fixedCols =
@@ -180,6 +182,32 @@ export function TabDiagram({
                       className="tab-cell tab-annot-cell tab-cell--filler"
                       aria-hidden="true"
                     />
+                  ))}
+                </div>
+              </div>
+            )}
+            {showPalmMute && (
+              <div className="tab-row tab-row--pm">
+                <span className="tab-label" aria-hidden="true" />
+                <div className="tab-cells">
+                  {sys.cols.map((c, j) => {
+                    const col = sys.start + j;
+                    if (!c.palmMute) return <span key={col} className="tab-cell tab-pm-cell" />;
+                    // A span restarts on each wrapped system, like printed tab.
+                    const start = !sys.cols[j - 1]?.palmMute;
+                    const end = !sys.cols[j + 1]?.palmMute;
+                    const cls =
+                      'tab-cell tab-pm-cell tab-pm-cell--on' +
+                      (start ? ' tab-pm-cell--start' : '') +
+                      (end ? ' tab-pm-cell--end' : '');
+                    return (
+                      <span key={col} className={cls}>
+                        {start && <span className="tab-pm">P.M.</span>}
+                      </span>
+                    );
+                  })}
+                  {Array.from({ length: fillerCount }, (_, k) => (
+                    <span key={`pm-filler-${k}`} className="tab-cell tab-pm-cell tab-cell--filler" aria-hidden="true" />
                   ))}
                 </div>
               </div>

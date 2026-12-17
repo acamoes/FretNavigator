@@ -1322,6 +1322,51 @@ textarea:focus {
   border-bottom: 1px dashed var(--border);
 }
 
+/* Palm-mute row: "P.M." at the first column of a run, a dashed line through the
+   rest, and a small tick at the last column's centre. */
+.tab-row--pm {
+  height: calc(var(--tab-row-h, 24px) * 0.8);
+}
+.tab-pm-cell::before {
+  content: none; /* no string line above the staff */
+}
+.tab-pm-cell--on::before {
+  content: '';
+  height: 0;
+  background: none;
+  border-top: 1px dashed var(--text-secondary);
+}
+.tab-pm-cell--end::before {
+  right: 50%;
+}
+.tab-pm-cell--end::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 35%;
+  border-left: 1px solid var(--text-secondary);
+}
+/* A one-column run is just the label. */
+.tab-pm-cell--start.tab-pm-cell--end::before,
+.tab-pm-cell--start.tab-pm-cell--end::after {
+  content: none;
+}
+.tab-pm {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  padding-right: 2px;
+  white-space: nowrap;
+  font-size: calc(var(--tab-font, 14px) * 0.8);
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--surface); /* hides the dashes it overflows onto */
+  pointer-events: none;
+}
+
 /* Hammer-on / pull-off slur: an arc from this cell's centre to the next one's
    (one cell width apart). Metrics come from TabDiagram's size preset. */
 .tab-slur {

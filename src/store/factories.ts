@@ -7,6 +7,8 @@ import {
   Fretboard,
   Section,
   StrummingPattern,
+  TAB_MUTE,
+  TabCell,
   TabColumn,
   TabSection,
 } from '../types';
@@ -121,16 +123,29 @@ function normalizeSlurs(raw: unknown): number[] | undefined {
   return clean.length ? clean : undefined;
 }
 
+/** A fret, a muted note, or nothing — anything else is dropped to an empty cell. */
+function normalizeTabCell(raw: unknown): TabCell {
+  if (raw === TAB_MUTE) return TAB_MUTE;
+  return typeof raw === 'number' ? raw : null;
+}
+
 /** Coerce persisted/imported data into clean tab columns. */
 function normalizeTabColumns(raw: unknown): TabColumn[] {
   if (!Array.isArray(raw)) return [];
   return raw.map((c) => {
-    const col = (c ?? {}) as { frets?: unknown; bar?: unknown; annotation?: unknown; slurs?: unknown };
+    const col = (c ?? {}) as {
+      frets?: unknown;
+      bar?: unknown;
+      annotation?: unknown;
+      slurs?: unknown;
+      palmMute?: unknown;
+    };
     return {
-      frets: Array.isArray(col.frets) ? (col.frets as (number | null)[]).map((f) => (typeof f === 'number' ? f : null)) : [],
+      frets: Array.isArray(col.frets) ? (col.frets as unknown[]).map(normalizeTabCell) : [],
       bar: col.bar ? true : undefined,
       annotation: typeof col.annotation === 'string' && col.annotation.trim() ? col.annotation : undefined,
       slurs: normalizeSlurs(col.slurs),
+      palmMute: col.palmMute === true ? true : undefined,
     };
   });
 }
@@ -208,6 +223,7 @@ export function cloneTabSection(tab: TabSection, label?: string): TabSection {
       bar: c.bar,
       annotation: c.annotation,
       slurs: c.slurs ? [...c.slurs] : undefined,
+      palmMute: c.palmMute,
     })),
   };
 }

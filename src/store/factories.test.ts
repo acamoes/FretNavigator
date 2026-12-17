@@ -105,6 +105,56 @@ describe('sections', () => {
     expect(tab.columns[1].slurs).toBeUndefined(); // empty -> absent
   });
 
+  it('normalizeSections keeps muted notes ("x") and empties other junk cells', () => {
+    const raw = {
+      sections: [
+        {
+          kind: 'tab',
+          id: 't1',
+          label: 'Riff',
+          tuningId: 'standard',
+          columns: [{ frets: ['x', 0, 'X', 'foo', undefined, 12] }],
+        },
+      ],
+    };
+    const tab = normalizeSections(raw)[0] as TabSection;
+
+    expect(tab.columns[0].frets).toEqual(['x', 0, null, null, null, 12]);
+  });
+
+  it('cloneTabSection keeps muted notes', () => {
+    const tab = createTabSection('standard');
+    tab.columns[0] = { frets: ['x', 'x', null, null, null, null] };
+    expect(cloneTabSection(tab).columns[0].frets).toEqual(['x', 'x', null, null, null, null]);
+  });
+
+  it('normalizeSections keeps palm mute and drops anything but true', () => {
+    const raw = {
+      sections: [
+        {
+          kind: 'tab',
+          id: 't1',
+          label: 'Riff',
+          tuningId: 'standard',
+          columns: [
+            { frets: [0, null, null, null, null, null], palmMute: true },
+            { frets: [], palmMute: 'yes' },
+            { frets: [] },
+          ],
+        },
+      ],
+    };
+    const tab = normalizeSections(raw)[0] as TabSection;
+
+    expect(tab.columns.map((c) => c.palmMute)).toEqual([true, undefined, undefined]);
+  });
+
+  it('cloneTabSection keeps palm mute', () => {
+    const tab = createTabSection('standard');
+    tab.columns[1] = { ...tab.columns[1], palmMute: true };
+    expect(cloneTabSection(tab).columns[1].palmMute).toBe(true);
+  });
+
   // normalizeSection's fallback turns any unrecognised kind into a fretboard,
   // and merge() runs it on every rehydration — so an unhandled kind is not an
   // error, it is silent data loss on the next reload.

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Board, TabSection } from '../types';
+import { Board, TAB_MUTE, TabCell, TabSection } from '../types';
 import { useStore } from '../store/useStore';
 import { createFretboard } from '../store/factories';
 import { DEFAULT_NOTE_STYLE } from '../store/colorPresets';
@@ -30,8 +30,13 @@ export function TabCard({ board, tab, index, total }: Props) {
 
   const commit = (columns: TabSection['columns']) => updateTab(board.id, tab.id, { columns });
 
-  const setFret = (col: number, si: number, val: number | null) => {
+  const setFret = (col: number, si: number, val: TabCell) => {
     commit(tab.columns.map((c, i) => (i === col ? { ...c, frets: c.frets.map((f, k) => (k === si ? val : f)) } : c)));
+  };
+  /** Write an "x" (muted note) in the cell, or clear it if it already holds one. */
+  const toggleMute = (col: number, si: number) => {
+    setFret(col, si, tab.columns[col]?.frets[si] === TAB_MUTE ? null : TAB_MUTE);
+    combineCell.current = null; // a digit typed next replaces the x
   };
   const appendColumn = (): number => {
     commit([...tab.columns, { frets: Array(numStrings).fill(null) }]);
@@ -39,6 +44,9 @@ export function TabCard({ board, tab, index, total }: Props) {
   };
   const toggleBar = (col: number) => {
     commit(tab.columns.map((c, i) => (i === col ? { ...c, bar: c.bar ? undefined : true } : c)));
+  };
+  const togglePalmMute = (col: number) => {
+    commit(tab.columns.map((c, i) => (i === col ? { ...c, palmMute: c.palmMute ? undefined : true } : c)));
   };
   const setAnnotation = (col: number, value: string) => {
     commit(tab.columns.map((c, i) => (i === col ? { ...c, annotation: value.trim() ? value : undefined } : c)));
@@ -83,7 +91,7 @@ export function TabCard({ board, tab, index, total }: Props) {
       const d = Number(e.key);
       const cur = tab.columns[col]?.frets[si] ?? null;
       const key = `${col}:${si}`;
-      const combined = combineCell.current === key && cur != null && cur * 10 + d <= 24 ? cur * 10 + d : d;
+      const combined = combineCell.current === key && typeof cur === 'number' && cur * 10 + d <= 24 ? cur * 10 + d : d;
       setFret(col, si, combined);
       combineCell.current = key;
       return;
@@ -128,6 +136,16 @@ export function TabCard({ board, tab, index, total }: Props) {
         e.preventDefault();
         toggleSlur(col, si);
         break;
+      case 'x':
+      case 'X':
+        e.preventDefault();
+        toggleMute(col, si);
+        break;
+      case 'm':
+      case 'M':
+        e.preventDefault();
+        togglePalmMute(col);
+        break;
       default:
         break;
     }
@@ -159,7 +177,9 @@ export function TabCard({ board, tab, index, total }: Props) {
     tuningId: tab.tuningId,
     numFrets: 15,
     selectedNotes: curCol
-      ? curCol.frets.flatMap((f, si) => (f == null ? [] : [{ stringIndex: si, fret: f, style: DEFAULT_NOTE_STYLE }]))
+      ? curCol.frets.flatMap((f, si) =>
+          typeof f === 'number' ? [{ stringIndex: si, fret: f, style: DEFAULT_NOTE_STYLE }] : [],
+        )
       : [],
   });
 
@@ -220,6 +240,22 @@ export function TabCard({ board, tab, index, total }: Props) {
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => toggleSlur(cursor.col, cursor.si)}>
           Hammer / Pull
         </button>
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm"
+          title="Muted note: write an x on the current string (press again to clear)"
+          onClick={() => toggleMute(cursor.col, cursor.si)}
+        >
+          Mute (x)
+        </button>
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm"
+          title="Palm mute: mark the current column P.M.; neighbouring marked columns join into one span"
+          onClick={() => togglePalmMute(cursor.col)}
+        >
+          Palm mute (P.M.)
+        </button>
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => setAnnotEdit(cursor.col)}>
           Label
         </button>
@@ -227,7 +263,7 @@ export function TabCard({ board, tab, index, total }: Props) {
           Remove column
         </button>
         <span className="tab-editor__hint">
-          Type numbers · ← → move · ↑ ↓ string · space = next · <kbd>|</kbd> barline · <kbd>h</kbd> hammer/pull ·
+          Type numbers · ← → move · ↑ ↓ string · space = next · <kbd>|</kbd> barline · <kbd>h</kbd> hammer/pull · <kbd>x</kbd> mute · <kbd>m</kbd> palm mute ·
           backspace clears · click above a column to name the chord
         </span>
       </div>

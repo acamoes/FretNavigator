@@ -486,3 +486,55 @@ live in `components/chordBox.ts`, shared by the editor and the report.
 **Consequences.** A manual box that is still all open strings with no name
 counts as an editing state and is left out of the report, like an empty box.
 Partial barres (fewer than five strings) draw as separate dots.
+
+## 20. Muted notes ("x") and palm mute ("P.M.") in a tab
+**2026-12-17 · Accepted**
+
+**Context.** The request was "an x that means palm mute". In notation those are
+two different things: an **x** is a muted note (struck but damped, no pitch),
+while **palm mute** keeps the pitch and is marked "P.M. - - -┘" over the frets
+it covers. Writing palm-muted chugs as x's would lose which fret is played
+(`0 0 0 0 3 5` became `x x x x 3 5`), so both were built. A tab cell could only
+hold a fret number, and there was no marking over the staff besides the
+chord-name row.
+
+**Muted note.** A tab cell is now `TabCell = number | 'x' | null` (`TAB_MUTE` in
+`types.ts`): the "x" is written *in* the cell, in place of a fret. Typed with
+<kbd>x</kbd> in the grid or the **Mute (x)** button; both toggle, and a digit
+typed over an x replaces it.
+
+- *A value in `frets`, not a `muted?: number[]` beside it* (the way `slurs` is
+  stored). A cell holds a fret **or** an x, never both, so one field can't get
+  out of step with another.
+- *No `SCHEMA_VERSION` bump.* Old data is still valid; `normalizeTabColumns`
+  (via `normalizeTabCell`) keeps `'x'` and empties any other non-number, so it
+  had to learn the new value or every x would be erased on the next reload.
+  Tested.
+- *Code that reads a cell as a fret checks `typeof === 'number'`*: the
+  hammer-on/pull-off direction (an arc touching an x is just a slur) and the
+  fretboard under the editor (an x shows no dot). An arc to or from an x is
+  allowed (rare, harmless); blocking it would be a rule with no payoff.
+
+**Palm mute.** `TabColumn.palmMute?: boolean`, toggled per column with
+<kbd>m</kbd> or the **Palm mute (P.M.)** button. `TabDiagram` draws its own row
+between the chord names and the strings: "P.M." at the first column of a run of
+neighbouring palm-muted columns, a dashed line through the rest, a tick at the
+last column's centre.
+
+- *Per column, not per string.* The palm rests across all the strings at once,
+  so a per-string flag would describe something a guitarist can't do.
+- *The span is derived, not stored* — same reasoning as slur direction in #14:
+  there is no start/end pair to keep consistent when columns are inserted,
+  removed or toggled. A run that wraps onto the next system restarts with a new
+  "P.M." label, as printed tab does.
+- *The row shows only when some column is palm-muted*, in the editor too. It's
+  set from the keyboard/button, not by clicking the row (unlike the chord-name
+  row, which is its own click target), so an always-empty row would be clutter.
+
+Both are optional or additive, so **no `SCHEMA_VERSION` bump**; `palmMute` was
+added to `normalizeTabColumns` and `cloneTabSection` (tested).
+
+**Consequences.** The report gets both for free through `TabDiagram`. Marking a
+long palm-muted passage means one keypress per column. A whole-column x (a
+muted strum across all strings) takes one x per string; a shortcut for it was
+considered and left out until it's needed.
