@@ -51,25 +51,34 @@ export function TabCard({ board, tab, index, total }: Props) {
   const setAnnotation = (col: number, value: string) => {
     commit(tab.columns.map((c, i) => (i === col ? { ...c, annotation: value.trim() ? value : undefined } : c)));
   };
-  /** Tie this cell to the next column on the same string (hammer-on / pull-off). */
-  const toggleSlur = (col: number, si: number) => {
+  /**
+   * Tie this cell to the next column on the same string: a slur (hammer-on /
+   * pull-off) or a slide. A string ties one way only, so setting one clears
+   * the other.
+   */
+  const toggleTie = (col: number, si: number, kind: 'slurs' | 'slides') => {
     if (col >= tab.columns.length - 1) return; // nothing to tie to
+    const other = kind === 'slurs' ? 'slides' : 'slurs';
+    const without = (list: number[] | undefined) => {
+      const rest = (list ?? []).filter((s) => s !== si);
+      return rest.length ? rest : undefined;
+    };
     commit(
       tab.columns.map((c, i) => {
         if (i !== col) return c;
-        const next = c.slurs?.includes(si)
-          ? c.slurs.filter((s) => s !== si)
-          : [...(c.slurs ?? []), si].sort((a, b) => a - b);
-        return { ...c, slurs: next.length ? next : undefined };
+        if (c[kind]?.includes(si)) return { ...c, [kind]: without(c[kind]) };
+        return { ...c, [kind]: [...(c[kind] ?? []), si].sort((a, b) => a - b), [other]: without(c[other]) };
       }),
     );
   };
+  const toggleSlur = (col: number, si: number) => toggleTie(col, si, 'slurs');
+  const toggleSlide = (col: number, si: number) => toggleTie(col, si, 'slides');
   const removeColumn = (col: number) => {
     if (tab.columns.length <= 1) return;
-    // The previous column's slurs pointed at the column being removed; drop them
-    // so no arc is left tying two notes that were never neighbours.
+    // The previous column's slurs and slides pointed at the column being removed;
+    // drop them so nothing is left tying two notes that were never neighbours.
     const kept = tab.columns.filter((_, i) => i !== col);
-    commit(kept.map((c, i) => (i === col - 1 ? { ...c, slurs: undefined } : c)));
+    commit(kept.map((c, i) => (i === col - 1 ? { ...c, slurs: undefined, slides: undefined } : c)));
     setCursor((c) => ({ col: Math.max(0, Math.min(c.col, tab.columns.length - 2)), si: c.si }));
   };
 
@@ -136,6 +145,12 @@ export function TabCard({ board, tab, index, total }: Props) {
         e.preventDefault();
         toggleSlur(col, si);
         break;
+      // Same for slides: "/" or "\" both toggle it, up or down comes from the frets.
+      case '/':
+      case '\\':
+        e.preventDefault(); // also stops Firefox's quick find
+        toggleSlide(col, si);
+        break;
       case 'x':
       case 'X':
         e.preventDefault();
@@ -159,14 +174,17 @@ export function TabCard({ board, tab, index, total }: Props) {
 
   const changeTuning = (newId: string) => {
     const n = getTuning(newId)?.strings.length ?? 6;
-    const columns = tab.columns.map((c) => {
-      const slurs = c.slurs?.filter((s) => s < n); // drop ties to strings that no longer exist
-      return {
-        ...c,
-        frets: Array.from({ length: n }, (_, k) => c.frets[k] ?? null),
-        slurs: slurs?.length ? slurs : undefined,
-      };
-    });
+    // Drop ties to strings that no longer exist.
+    const onBoard = (list: number[] | undefined) => {
+      const kept = list?.filter((s) => s < n);
+      return kept?.length ? kept : undefined;
+    };
+    const columns = tab.columns.map((c) => ({
+      ...c,
+      frets: Array.from({ length: n }, (_, k) => c.frets[k] ?? null),
+      slurs: onBoard(c.slurs),
+      slides: onBoard(c.slides),
+    }));
     updateTab(board.id, tab.id, { tuningId: newId, columns });
     setCursor((c) => ({ col: c.col, si: Math.min(c.si, n - 1) }));
   };
@@ -243,6 +261,14 @@ export function TabCard({ board, tab, index, total }: Props) {
         <button
           type="button"
           className="btn btn--ghost btn--sm"
+          title="Slide from this note into the next one on the same string (/ up or \ down, from the frets)"
+          onClick={() => toggleSlide(cursor.col, cursor.si)}
+        >
+          Slide
+        </button>
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm"
           title="Muted note: write an x on the current string (press again to clear)"
           onClick={() => toggleMute(cursor.col, cursor.si)}
         >
@@ -263,7 +289,7 @@ export function TabCard({ board, tab, index, total }: Props) {
           Remove column
         </button>
         <span className="tab-editor__hint">
-          Type numbers · ← → move · ↑ ↓ string · space = next · <kbd>|</kbd> barline · <kbd>h</kbd> hammer/pull · <kbd>x</kbd> mute · <kbd>m</kbd> palm mute ·
+          Type numbers · ← → move · ↑ ↓ string · space = next · <kbd>|</kbd> barline · <kbd>h</kbd> hammer/pull · <kbd>/</kbd> slide · <kbd>x</kbd> mute · <kbd>m</kbd> palm mute ·
           backspace clears · click above a column to name the chord
         </span>
       </div>

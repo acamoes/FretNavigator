@@ -1383,6 +1383,20 @@ textarea:focus {
 .tab--print .tab-slur {
   border-top-width: 1px;
 }
+/* Slide: "/" or "\" on the boundary between this note and the next, as in
+   "5/7". Above the numbers, so two-digit frets may touch it, as in print. */
+.tab-slide {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  font-size: var(--tab-font, 14px);
+  font-weight: 400;
+  line-height: 1;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
 
 /* ---------- Note brush ---------- */
 .brush {

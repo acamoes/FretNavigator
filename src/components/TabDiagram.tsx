@@ -57,6 +57,18 @@ function slurName(c: TabColumn, next: TabColumn | undefined, si: number): string
   return to > from ? 'hammer-on' : to < from ? 'pull-off' : 'slur';
 }
 
+/** A slide, like a slur, needs its partner note in the same system. */
+function hasSlide(c: TabColumn, next: TabColumn | undefined, si: number): boolean {
+  return !!next && !!c.slides?.includes(si);
+}
+
+/** "/" up, "\" down, read off the frets; "/" when there's no fret to compare. */
+function slideGlyph(c: TabColumn, next: TabColumn | undefined, si: number): '/' | '\\' {
+  const from = c.frets[si];
+  const to = next?.frets[si];
+  return typeof from === 'number' && typeof to === 'number' && to < from ? '\\' : '/';
+}
+
 /** A4 content width used for print chunking: 210mm − 2×14mm ≈ 182mm @96dpi. */
 const A4_CONTENT_PX = 688;
 /** Leaves a sliver so a re-appearing scrollbar can't trigger a measure loop. */
@@ -238,6 +250,11 @@ export function TabDiagram({
                           {val != null ? <span className="tab-num">{val}</span> : ''}
                           {hasSlur(c, next, si) && (
                             <span className="tab-slur" aria-hidden="true" title={slurName(c, next, si)} />
+                          )}
+                          {hasSlide(c, next, si) && (
+                            <span className="tab-slide" aria-hidden="true">
+                              {slideGlyph(c, next, si)}
+                            </span>
                           )}
                         </span>
                       );

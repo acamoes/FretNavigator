@@ -13,11 +13,11 @@ _Last updated: 2026-11-08_
       in the localStorage self-heal against regressions.
 - [ ] _(Optional)_ **Strumming pattern extensions** — sixteenth notes (16 slots),
       multi-bar patterns, and muted up/down-strokes (see [decisions.md #12](decisions.md)).
-- [ ] _(Optional)_ **Tab extensions** — remaining techniques (slide, bend) and
-      rhythm/duration; also revisit whether tabs should be able to share a
-      printed page with fretboards (see [decisions.md #13](decisions.md)).
+- [ ] _(Optional)_ **Tab extensions** — remaining techniques (bend; slide in/out
+      from no note) and rhythm/duration; also revisit whether tabs should be
+      able to share a printed page with fretboards (see [decisions.md #13](decisions.md)).
       Hammer-on/pull-off and per-column chord labels are done (#14), muted
-      notes ("x") and palm mute ("P.M.") too (#20).
+      notes ("x") and palm mute ("P.M.") too (#20), slides between two notes (#22).
 - [ ] _(Optional)_ **"Think in E" view for down-tuned standards** — label notes
       as the E Standard shape would (play an E shape in C# Standard, read "E")
       instead of the sounding pitch. Today fretboards show only sounding pitches.

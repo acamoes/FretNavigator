@@ -64,6 +64,11 @@ so the notes keep their pitch but sound short and muffled; marked "P.M." over
 the stretch of tab it covers.
 _Avoid_: muted note, x, chug
 
+**Slide**:
+Moving the fretting finger along the string from one note to the next without
+picking again; written `5/7` going up the neck, `7\5` going down.
+_Avoid_: glissando, slur (that is the hammer-on / pull-off arc)
+
 ### Fretboards
 
 **Pinned note**:

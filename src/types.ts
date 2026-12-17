@@ -92,6 +92,11 @@ export interface TabColumn {
    */
   slurs?: number[];
   /**
+   * String indices that slide into the NEXT column's note ("5/7", "7\5"). Up or
+   * down follows from the frets, like a slur; a string never has both.
+   */
+  slides?: number[];
+  /**
    * Palm mute over this column (the whole picking hand, so every string). Runs
    * of neighbouring palm-muted columns are drawn as one "P.M. - - -┘" span;
    * the span itself is not stored.

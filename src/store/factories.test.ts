@@ -149,6 +149,37 @@ describe('sections', () => {
     expect(tab.columns.map((c) => c.palmMute)).toEqual([true, undefined, undefined]);
   });
 
+  it('normalizeSections keeps slides, cleans junk, and lets a slur win a clash', () => {
+    const raw = {
+      sections: [
+        {
+          kind: 'tab',
+          id: 't1',
+          label: 'Solo',
+          tuningId: 'standard',
+          columns: [
+            { frets: [null, null, null, null, 5, null], slides: [4] },
+            { frets: [], slides: ['x', -1, 3, 3, 2.5] },
+            { frets: [], slurs: [1], slides: [1, 2] }, // a string ties one way only
+            { frets: [], slides: [] },
+          ],
+        },
+      ],
+    };
+    const tab = normalizeSections(raw)[0] as TabSection;
+
+    expect(tab.columns.map((c) => c.slides)).toEqual([[4], [3], [2], undefined]);
+    expect(tab.columns[2].slurs).toEqual([1]);
+  });
+
+  it('cloneTabSection copies slides without sharing the array', () => {
+    const tab = createTabSection('standard');
+    tab.columns[0] = { ...tab.columns[0], slides: [2] };
+    const clone = cloneTabSection(tab);
+    clone.columns[0].slides!.push(4);
+    expect(tab.columns[0].slides).toEqual([2]);
+  });
+
   it('cloneTabSection keeps palm mute', () => {
     const tab = createTabSection('standard');
     tab.columns[1] = { ...tab.columns[1], palmMute: true };

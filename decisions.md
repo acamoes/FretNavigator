@@ -578,3 +578,30 @@ so on an empty fretboard the first click is the root and comes out red.
 pinned notes, so the report, export and recoloring all just work. The flip side
 is that they don't know they were interval-painted — change the root and they
 stay colored for the old one; repaint them by clicking with the brush on.
+
+## 22. Slides in a tab ("5/7", "7\5")
+**2026-12-17 · Accepted**
+
+**Context.** Tabs had hammer-ons and pull-offs (#14) but no slide, the other
+everyday way of joining two notes on one string.
+
+**Decision.** `TabColumn.slides?: number[]` — string indices that slide into the
+**next** column's note — toggled with <kbd>/</kbd> (or <kbd>\</kbd>) or the
+**Slide** button. `TabDiagram` draws a `/` or `\` on the string line at the
+boundary between the two notes, which is how printed tab writes it.
+
+- *Same shape as slurs (#14), on purpose.* The direction is read off the frets
+  (next higher = `/`, lower = `\`; with an x or no fret to compare, `/`), so
+  both keys do the same thing and there's nothing to keep in sync. Only
+  drawn when the next note is in the same system; deleting a column clears the
+  previous column's slides; a tuning with fewer strings filters them.
+- *A string ties to the next note one way only.* Setting a slide clears a slur
+  on that string and vice versa; `normalizeTabColumns` lets the slur win if
+  saved data has both. Tested, with the clone.
+- *The glyph sits above the numbers* (CSS `z-index`), centred on the cell
+  boundary — the gap between single-digit frets holds it; two-digit frets
+  (`12/14`) touch it, as in print, without changing the cell width that the
+  wrapping maths depends on.
+
+**Consequences.** A slide into a note from nowhere (`/5`) or out of one into
+nothing (`5\`) isn't expressible yet — left in `todo.md` with bends.

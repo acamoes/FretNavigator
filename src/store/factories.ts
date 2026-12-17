@@ -116,10 +116,12 @@ function normalizeChordBoxes(raw: unknown): ChordBox[] {
   });
 }
 
-/** Slur string indices, de-duped and sorted; undefined when there are none. */
-function normalizeSlurs(raw: unknown): number[] | undefined {
+/** String indices (slurs, slides), de-duped and sorted; undefined when there are none. */
+function normalizeStringList(raw: unknown, except: number[] = []): number[] | undefined {
   if (!Array.isArray(raw)) return undefined;
-  const clean = [...new Set(raw.filter((n): n is number => Number.isInteger(n) && n >= 0))].sort((a, b) => a - b);
+  const clean = [
+    ...new Set(raw.filter((n): n is number => Number.isInteger(n) && n >= 0 && !except.includes(n))),
+  ].sort((a, b) => a - b);
   return clean.length ? clean : undefined;
 }
 
@@ -138,13 +140,17 @@ function normalizeTabColumns(raw: unknown): TabColumn[] {
       bar?: unknown;
       annotation?: unknown;
       slurs?: unknown;
+      slides?: unknown;
       palmMute?: unknown;
     };
+    const slurs = normalizeStringList(col.slurs);
     return {
       frets: Array.isArray(col.frets) ? (col.frets as unknown[]).map(normalizeTabCell) : [],
       bar: col.bar ? true : undefined,
       annotation: typeof col.annotation === 'string' && col.annotation.trim() ? col.annotation : undefined,
-      slurs: normalizeSlurs(col.slurs),
+      slurs,
+      // A string ties to the next note one way only; the slur wins a clash.
+      slides: normalizeStringList(col.slides, slurs),
       palmMute: col.palmMute === true ? true : undefined,
     };
   });
@@ -223,6 +229,7 @@ export function cloneTabSection(tab: TabSection, label?: string): TabSection {
       bar: c.bar,
       annotation: c.annotation,
       slurs: c.slurs ? [...c.slurs] : undefined,
+      slides: c.slides ? [...c.slides] : undefined,
       palmMute: c.palmMute,
     })),
   };
