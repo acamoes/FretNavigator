@@ -737,3 +737,19 @@ root and the sound all agree.
 **Consequences.** Saved boards with a capo change on their open strings: names, and which
 of them a chord or key colors. A chord narrowed to a voicing with open strings may lose
 those notes; choose them again. The string names at the left still give the tuning.
+
+## 28. Key table: a Quality column, and diagrams no taller than the table (amends #16)
+**2026-12-29 · Accepted**
+
+**Context.** #16 gave the diagrams all the width the table doesn't need. On a wide
+screen that made them twice as tall as the table. And which degrees are major or
+minor could only be read from the case of the numeral.
+
+**Decision.** The diagrams keep their 4 + 3 rows but get a `max-width` in the editor
+too, chosen so that two rows are as tall as the table; the rest of the width stays
+empty. A **Quality** column after Degree says Major, Minor, Diminished or Augmented —
+all four, since every 7-note key has a degree that is neither major nor minor.
+
+**Consequences.** The table and diagram sizes are tied: changing the table's row height
+or font means changing that `max-width`. The report has the column too, so its diagrams
+are a little smaller; they shrink to stay beside the table instead of dropping below it.

@@ -554,8 +554,9 @@ textarea:focus {
 .key-table__scroll {
   overflow-x: auto;
 }
-/* Table and chord diagrams side by side; the diagrams claim the width the
-   table doesn't need. Wraps to stacked on a narrow screen. */
+/* Table and chord diagrams side by side. The diagrams' height follows from their
+   width (82:78 each), so the max-width is what makes their two rows as tall as
+   the table: change one with the other. Wraps to stacked on a narrow screen. */
 .key-table__body {
   display: flex;
   align-items: flex-start;
@@ -564,6 +565,7 @@ textarea:focus {
 }
 .key-table__shapes {
   flex: 1 1 300px;
+  max-width: 665px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--sm);
@@ -637,9 +639,12 @@ textarea:focus {
   font-weight: 600;
   color: var(--text);
 }
+.key-table__quality,
 .key-table__fn {
   color: var(--text-muted);
   font-size: 15px;
+}
+.key-table td.key-table__fn {
   padding-right: 0;
 }
 .key-table__hint {
@@ -671,10 +676,11 @@ textarea:focus {
   gap: var(--md);
 }
 .key-table--print .key-table__shapes {
-  flex: 1 1 auto;
+  flex: 1 1 260px; /* shrink to stay beside the table rather than drop below it */
   gap: 6px 10px;
   max-width: 96mm;
 }
+.key-table--print .key-table__quality,
 .key-table--print .key-table__fn {
   font-size: 12px;
 }

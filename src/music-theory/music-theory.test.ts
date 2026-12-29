@@ -159,6 +159,12 @@ describe('diatonic harmony', () => {
     expect(s.chords[2].seventhName).toBe('Cmaj7#5');
   });
 
+  it('names the quality of the chord on each degree', () => {
+    const qualities = (id: string) => keySummary(id)!.chords.map((c) => c.quality);
+    expect(qualities(keyId(2, 'minor'))).toEqual(['Minor', 'Diminished', 'Major', 'Minor', 'Minor', 'Major', 'Major']);
+    expect(qualities(keyId(9, 'harmonic-minor'))[2]).toBe('Augmented'); // III+
+  });
+
   it('pentatonic scales report notes but no diatonic chords', () => {
     const s = keySummary(keyId(0, 'major-pentatonic'))!;
     expect(s.notes).toHaveLength(5);

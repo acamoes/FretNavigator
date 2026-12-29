@@ -38,6 +38,7 @@ export function KeyTable({ keyId, variant = 'screen' }: Props) {
               <thead>
                 <tr>
                   <th>Degree</th>
+                  <th>Quality</th>
                   <th>Chord</th>
                   <th>7th</th>
                   <th>Function</th>
@@ -47,6 +48,7 @@ export function KeyTable({ keyId, variant = 'screen' }: Props) {
                 {summary.chords.map((c) => (
                   <tr key={c.degree}>
                     <td className="key-table__numeral">{c.numeral}</td>
+                    <td className="key-table__quality">{c.quality}</td>
                     <td className="key-table__chord">{c.triadName}</td>
                     <td className="key-table__chord" title={c.seventhNotes}>
                       {c.seventhName}
@@ -58,7 +60,7 @@ export function KeyTable({ keyId, variant = 'screen' }: Props) {
             </table>
           </div>
 
-          {/* How to play each degree, filling the space beside the table. */}
+          {/* How to play each degree: two rows, as tall as the table beside them. */}
           <div className="key-table__shapes">
             {summary.chords.map((c) => {
               const shape = chordShape(c.triadId);

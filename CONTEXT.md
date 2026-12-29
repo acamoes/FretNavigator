@@ -35,6 +35,13 @@ capo on: an open string sounds at the capo. Fretboards always show sounding pitc
 Standard.
 _Avoid_: shape name, written pitch
 
+### Keys
+
+**Quality**:
+What kind of triad a degree of the key carries: major, minor, diminished or
+augmented. It is the triad's; the seventh chord on the same degree may differ.
+_Avoid_: type (that is any chord's full kind, sevenths included), mode
+
 ### Chord boxes
 
 **Position**:

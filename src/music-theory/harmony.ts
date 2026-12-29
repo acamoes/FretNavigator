@@ -15,6 +15,8 @@ export interface DiatonicChord {
   degree: number;
   /** Roman numeral, cased by quality: "I", "ii", "vii°", "III+". */
   numeral: string;
+  /** Quality of the triad in words: "Major", "Minor", "Diminished", "Augmented". */
+  quality: string;
   /** Correctly spelled chord root, e.g. "Bb" (never "A#"). */
   rootName: string;
   /** Chord ids in the app's usual "<rootPc>:<typeId>" form ('' if unmatched). */
@@ -51,6 +53,7 @@ const DEGREE_NAMES = ['Tonic', 'Supertonic', 'Mediant', 'Subdominant', 'Dominant
  * every type lets sus2/add9 win over the plain triad they share notes with.
  */
 const TRIAD_IDS = ['maj', 'min', 'dim', 'aug'];
+const QUALITIES: Record<string, string> = { maj: 'Major', min: 'Minor', dim: 'Diminished', aug: 'Augmented' };
 const SEVENTH_IDS = ['maj7', '7', 'm7', 'm7b5', 'dim7', 'mMaj7', 'maj7#5'];
 
 function mod7(n: number): number {
@@ -134,6 +137,7 @@ function diatonicChords(pcs: PitchClass[], notes: string[], root: PitchClass): D
     return {
       degree: i + 1,
       numeral,
+      quality: triad ? QUALITIES[triad.id] : '—',
       rootName,
       triadId: triad ? chordId(chordRoot, triad.id) : '',
       seventhId: seventh ? chordId(chordRoot, seventh.id) : '',
