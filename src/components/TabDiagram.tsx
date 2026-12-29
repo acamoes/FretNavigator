@@ -57,7 +57,12 @@ function slurName(c: TabColumn, next: TabColumn | undefined, si: number): string
   return to > from ? 'hammer-on' : to < from ? 'pull-off' : 'slur';
 }
 
-/** A slide, like a slur, needs its partner note in the same system. */
+/**
+ * Unlike a slur's arc, a slide's "/" sits at this note's right edge and needs
+ * no partner position, so it is drawn even when the next column has wrapped to
+ * the next system ("5/" ending a line) — `next` is the next column of the
+ * whole tab, not of this system.
+ */
 function hasSlide(c: TabColumn, next: TabColumn | undefined, si: number): boolean {
   return !!next && !!c.slides?.includes(si);
 }
@@ -233,7 +238,8 @@ export function TabDiagram({
                     {sys.cols.map((c, j) => {
                       const col = sys.start + j;
                       const val = c.frets[si];
-                      const next = sys.cols[j + 1];
+                      const next = sys.cols[j + 1]; // same system only (slur arcs)
+                      const after = columns[col + 1]; // across a wrap too (slides)
                       const isCursor = !!cursor && cursor.col === col && cursor.si === si;
                       const cls =
                         'tab-cell' +
@@ -251,9 +257,9 @@ export function TabDiagram({
                           {hasSlur(c, next, si) && (
                             <span className="tab-slur" aria-hidden="true" title={slurName(c, next, si)} />
                           )}
-                          {hasSlide(c, next, si) && (
+                          {hasSlide(c, after, si) && (
                             <span className="tab-slide" aria-hidden="true">
-                              {slideGlyph(c, next, si)}
+                              {slideGlyph(c, after, si)}
                             </span>
                           )}
                         </span>

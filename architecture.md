@@ -62,6 +62,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `src/music-theory/chords.ts` | Chord formulas, `chordToneRoles`, `parseChordId`, `chordDisplayName`. |
 | `src/music-theory/harmony.ts` | `keySummary()`: a key's letter-spelled notes + its diatonic triads/sevenths with roman numerals. |
 | `src/components/chordBox.ts` | What a chord box draws and is called (`chordBoxShape`/`chordBoxName`, catalog or manual), and the manual edits (`toggleFret`, `toggleString`, `setStartFret`). Shared by `ChordsCard` and the report. (Lives in `components/` but is pure.) |
+| `src/components/tabEdits.ts` | Pure tab edits: `toggleTie` (slur / slide to the next note; setting one moves the cursor on and appends a column at the end). Used by `TabCard`. (Lives in `components/` but is pure.) |
 | `src/music-theory/chordShapes.ts` | `chordShapes()`: curated guitar fingerings — every position of each chord, 12 chord types, standard tuning; `inferBarre()` for hand-drawn fingerings. |
 | `src/music-theory/fretboard.ts` | `TUNINGS` (6-string, grouped by `TUNING_FAMILIES`), `getTuning`, `pitchAt` (string+fret → pitch), inlay dots. |
 | `src/music-theory/index.ts` | Barrel re-exporting the seven modules above. |
@@ -86,6 +87,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 - `src/store/ioBoard.test.ts` — export/import round trip (library + single board, legacy and junk files).
 - `src/music-theory/chordShapes.test.ts` — every shape replayed through the theory (right notes, four-fret window).
 - `src/components/chordBox.test.ts` — manual chord edits, what a box draws/prints, `inferBarre` against the catalog.
+- `src/components/tabEdits.test.ts` — tying to the next note: from the last column, toggling off, slide vs slur.
 - `src/store/colorPresets.test.ts` — the interval brush: a color per degree, altered notes, the 2nd vs the default pin brown.
 
 ## Build / config / deploy

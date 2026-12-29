@@ -592,9 +592,20 @@ boundary between the two notes, which is how printed tab writes it.
 
 - *Same shape as slurs (#14), on purpose.* The direction is read off the frets
   (next higher = `/`, lower = `\`; with an x or no fret to compare, `/`), so
-  both keys do the same thing and there's nothing to keep in sync. Only
-  drawn when the next note is in the same system; deleting a column clears the
-  previous column's slides; a tuning with fewer strings filters them.
+  both keys do the same thing and there's nothing to keep in sync. Deleting
+  a column clears the previous column's slides; a tuning with fewer strings
+  filters them.
+- *Unlike a slur's arc, the glyph is drawn across a line wrap* ("5/" ending a
+  system): it sits at this note's right edge and needs no partner position, so
+  `TabDiagram` checks the next column of the whole tab, not of the system.
+- *Setting a tie moves the cursor onto the note it ties to*, appending a column
+  at the end (`toggleTie` in `components/tabEdits.ts`, pure and tested; used for
+  slurs too). **Shipped first without it, and it looked broken:** the tie
+  needed an existing next column, so on the last column — where you are while
+  writing — `/` and the button did nothing at all; and typing `5 / 7` left the
+  cursor on the 5, so the 7 combined into "57" and replaced it. Now `5 / 7`
+  types the way it reads. The toolbar's edit buttons also hand focus back to
+  the grid, so typing carries on after a click.
 - *A string ties to the next note one way only.* Setting a slide clears a slur
   on that string and vice versa; `normalizeTabColumns` lets the slur win if
   saved data has both. Tested, with the clone.

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Board, TAB_MUTE, TabCell, TabSection } from '../types';
+import { TieKind, toggleTie } from './tabEdits';
 import { useStore } from '../store/useStore';
 import { createFretboard } from '../store/factories';
 import { DEFAULT_NOTE_STYLE } from '../store/colorPresets';
@@ -27,8 +28,14 @@ export function TabCard({ board, tab, index, total }: Props) {
   // Which column's label is being typed right now (transient, like the cursor).
   const [annotEdit, setAnnotEdit] = useState<number | null>(null);
   const combineCell = useRef<string | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  /** A toolbar button that hands the keyboard back to the grid, so typing carries on. */
+  const thenType = (action: () => void) => () => {
+    action();
+    gridRef.current?.focus({ preventScroll: true });
+  };
 
-  const commit = (columns: TabSection['columns']) => updateTab(board.id, tab.id, { columns });
+  const commit =(columns: TabSection['columns']) => updateTab(board.id, tab.id, { columns });
 
   const setFret = (col: number, si: number, val: TabCell) => {
     commit(tab.columns.map((c, i) => (i === col ? { ...c, frets: c.frets.map((f, k) => (k === si ? val : f)) } : c)));
@@ -51,28 +58,14 @@ export function TabCard({ board, tab, index, total }: Props) {
   const setAnnotation = (col: number, value: string) => {
     commit(tab.columns.map((c, i) => (i === col ? { ...c, annotation: value.trim() ? value : undefined } : c)));
   };
-  /**
-   * Tie this cell to the next column on the same string: a slur (hammer-on /
-   * pull-off) or a slide. A string ties one way only, so setting one clears
-   * the other.
-   */
-  const toggleTie = (col: number, si: number, kind: 'slurs' | 'slides') => {
-    if (col >= tab.columns.length - 1) return; // nothing to tie to
-    const other = kind === 'slurs' ? 'slides' : 'slurs';
-    const without = (list: number[] | undefined) => {
-      const rest = (list ?? []).filter((s) => s !== si);
-      return rest.length ? rest : undefined;
-    };
-    commit(
-      tab.columns.map((c, i) => {
-        if (i !== col) return c;
-        if (c[kind]?.includes(si)) return { ...c, [kind]: without(c[kind]) };
-        return { ...c, [kind]: [...(c[kind] ?? []), si].sort((a, b) => a - b), [other]: without(c[other]) };
-      }),
-    );
+  /** Slur or slide to the next note; setting one moves on to that note (see toggleTie). */
+  const tie = (col: number, si: number, kind: TieKind) => {
+    const { columns, moveTo } = toggleTie(tab.columns, col, si, kind, numStrings);
+    commit(columns);
+    if (moveTo !== null) moveCursor(moveTo, si);
   };
-  const toggleSlur = (col: number, si: number) => toggleTie(col, si, 'slurs');
-  const toggleSlide = (col: number, si: number) => toggleTie(col, si, 'slides');
+  const toggleSlur = (col: number, si: number) => tie(col, si, 'slurs');
+  const toggleSlide = (col: number, si: number) => tie(col, si, 'slides');
   const removeColumn = (col: number) => {
     if (tab.columns.length <= 1) return;
     // The previous column's slurs and slides pointed at the column being removed;
@@ -249,20 +242,20 @@ export function TabCard({ board, tab, index, total }: Props) {
             <TuningOptions />
           </select>
         </label>
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => advance(cursor.col, cursor.si)}>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={thenType(() => advance(cursor.col, cursor.si))}>
           + Column
         </button>
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => toggleBar(cursor.col)}>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={thenType(() => toggleBar(cursor.col))}>
           Barline
         </button>
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => toggleSlur(cursor.col, cursor.si)}>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={thenType(() => toggleSlur(cursor.col, cursor.si))}>
           Hammer / Pull
         </button>
         <button
           type="button"
           className="btn btn--ghost btn--sm"
           title="Slide from this note into the next one on the same string (/ up or \ down, from the frets)"
-          onClick={() => toggleSlide(cursor.col, cursor.si)}
+          onClick={thenType(() => toggleSlide(cursor.col, cursor.si))}
         >
           Slide
         </button>
@@ -270,7 +263,7 @@ export function TabCard({ board, tab, index, total }: Props) {
           type="button"
           className="btn btn--ghost btn--sm"
           title="Muted note: write an x on the current string (press again to clear)"
-          onClick={() => toggleMute(cursor.col, cursor.si)}
+          onClick={thenType(() => toggleMute(cursor.col, cursor.si))}
         >
           Mute (x)
         </button>
@@ -278,14 +271,14 @@ export function TabCard({ board, tab, index, total }: Props) {
           type="button"
           className="btn btn--ghost btn--sm"
           title="Palm mute: mark the current column P.M.; neighbouring marked columns join into one span"
-          onClick={() => togglePalmMute(cursor.col)}
+          onClick={thenType(() => togglePalmMute(cursor.col))}
         >
           Palm mute (P.M.)
         </button>
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => setAnnotEdit(cursor.col)}>
           Label
         </button>
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => removeColumn(cursor.col)}>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={thenType(() => removeColumn(cursor.col))}>
           Remove column
         </button>
         <span className="tab-editor__hint">
@@ -295,6 +288,7 @@ export function TabCard({ board, tab, index, total }: Props) {
       </div>
 
       <div
+        ref={gridRef}
         className="tab-editor__grid no-print"
         tabIndex={0}
         role="application"
