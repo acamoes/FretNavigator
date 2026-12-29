@@ -30,8 +30,8 @@ A tuning whose open strings, strummed together, sound a major chord; named by
 that chord ("Open G").
 
 **Sounding pitch**:
-The note actually heard at a string and fret in the current tuning. Fretboards
-always show sounding pitches, never the note the same shape would give in E
+The note actually heard at a string and fret in the current tuning, with the
+capo on: an open string sounds at the capo. Fretboards always show sounding pitches, never the note the same shape would give in E
 Standard.
 _Avoid_: shape name, written pitch
 
@@ -97,3 +97,12 @@ _Avoid_: preview, intervals mode (that one stays on)
 Unpinning a note in one go, whatever its colors. It only touches pinned notes:
 color that comes from a chord or a key stays.
 _Avoid_: clear (that is every pinned note on the fretboard at once)
+
+**Audio mode**:
+Clicking a fretboard's notes to hear them on a recorded guitar, changing nothing
+on the fretboard. A string rings until it fades or is plucked again.
+_Avoid_: playback (nothing plays by itself), sound mode
+
+**Strum**:
+Dragging across the strings in audio mode, sounding each note passed over.
+_Avoid_: strumming pattern (that is the song's written rhythm)

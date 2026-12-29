@@ -24,6 +24,7 @@ Built with **React + TypeScript + Vite**, Zustand for state, and a pure, testabl
 - **Chord voicings.** Focus a chord and _"Select notes to keep"_ → click the exact positions of a shape, then **Remove Unselected Notes** to narrow that chord to your voicing.
 - **Manual note pinning** with a color brush: preset fills + independent **outline** presets + free color pickers + dashed outline. Click a pinned note with another color to **split it in two colors**; click with a color it already has to take that color off. Clear a note with the **Eraser**, a right-click, or <kbd>Delete</kbd> on the focused note.
 - **Interval peek.** Hold any note to see its 2nd, 3rd, 4th… across the fretboard, one color per degree; release and everything is back as it was. The legend under the fretboard names each color and, while you hold, each note.
+- **Audio mode.** Press **Audio** and click a note to hear it on a real recorded guitar — steel-string acoustic, nylon-string classical or clean electric. Strings ring together like on the instrument, and dragging across them strums. It follows the tuning and the capo, and changes nothing on the fretboard. Sounds are only downloaded when first used.
 - **Report view.** A clean, consolidated, print-ready page of every fretboard — print to PDF via the browser.
 - **Local persistence** in `localStorage` (versioned schema with automatic migrations), **per-board JSON export/import**, and **Export all** — every board in one file, for a backup or to move to another browser. Import takes either file.
 
@@ -138,6 +139,7 @@ src/
 │   ├── factories.ts       # board/fretboard/chord factories + normalizers
 │   ├── colorPresets.ts    # brush + chord palettes
 │   └── ioBoard.ts         # per-board JSON export / import
+├── audio/                 # recorded guitars: note → recording, Web Audio player, samples/
 ├── components/
 │   ├── App / AppHeader / Dashboard / BoardView / ReportView
 │   ├── FretboardCard      # one interactive fretboard (state orchestration)
@@ -160,4 +162,4 @@ For each fret position the app computes a single highlight by priority:
 
 ## Out of scope (v1)
 
-No login / multi-user (everything is local), no audio/mic tuning, no full tablature — the focus is exclusively the fretboard diagram.
+No login / multi-user (everything is local), no tuner or microphone input, no full tablature — the focus is exclusively the fretboard diagram.

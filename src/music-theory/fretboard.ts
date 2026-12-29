@@ -71,14 +71,30 @@ export function getTuning(id: string): Tuning | undefined {
 }
 
 /**
- * Pitch class sounding at a given open-string pitch class and fret.
- * A capo raises the pitch of every string by `capo` semitones for the
- * purpose of what an "open" (fret 0) position sounds like — but here we
- * compute the literal pitch at the physical fret, and the UI treats frets
- * below the capo as unplayed.
+ * Pitch class at a physical fret of a string with the given open pitch class.
+ * For what a position sounds like on a fretboard with a capo, pass
+ * `soundingFret(fret, capo)`.
  */
 export function pitchAt(openPc: PitchClass, fret: number): PitchClass {
   return mod12(openPc + fret);
+}
+
+/** The fret that stops the string: with a capo on, an open string sounds at the capo. */
+export function soundingFret(fret: number, capo: number): number {
+  return fret === 0 ? capo : fret;
+}
+
+/** Open strings of E Standard as MIDI notes, low string first (E2 A2 D3 G3 B3 E4). */
+const E_STANDARD_MIDI = [40, 45, 50, 55, 59, 64];
+
+/**
+ * MIDI note of an open string. Tunings only name their notes; the octave is the
+ * one nearest that string in E Standard, since a string can't be tuned far from
+ * the pitch it is made for.
+ */
+export function openStringMidi(tuning: Tuning, stringIndex: number): number {
+  const standard = E_STANDARD_MIDI[stringIndex];
+  return standard + mod12(tuning.strings[stringIndex] - standard + 6) - 6;
 }
 
 /** Fret positions (0..numFrets) that should get inlay dots. */

@@ -18,6 +18,9 @@ _Last updated: 2026-11-08_
       able to share a printed page with fretboards (see [decisions.md #13](decisions.md)).
       Hammer-on/pull-off and per-column chord labels are done (#14), muted
       notes ("x") and palm mute ("P.M.") too (#20), slides between two notes (#22).
+- [ ] **Hear chord boxes** — one tap strums the box, with the audio mode player
+      (`pluck` per string, a few ms apart; see [decisions.md #26](decisions.md)).
+      Tabs would come after: they store no rhythm yet.
 - [ ] _(Optional)_ **"Think in E" view for down-tuned standards** — label notes
       as the E Standard shape would (play an E shape in C# Standard, read "E")
       instead of the sounding pitch. Today fretboards show only sounding pitches.

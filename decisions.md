@@ -687,3 +687,53 @@ fed by the `useHoldPeek` hook. Nothing is stored.
 
 **Consequences.** A click slower than 300 ms peeks instead of painting. There is
 no keyboard equivalent.
+
+## 26. Audio mode: recorded guitars, played in the browser
+**2026-12-29 · Accepted**
+
+**Context.** The app showed notes but never let you hear one. The aim: click a note
+and hear it as on a guitar, with nothing on the fretboard changing.
+
+**Decision.** An **Audio** tool in `NoteBrush`, beside the Eraser and off by default.
+While it's on, pressing a note plays it (`src/audio/guitarPlayer.ts`, Web Audio) and
+no gesture edits the fretboard: no painting, erasing or interval peek.
+
+- *Recordings, not synthesis.* Three CC0 guitars (`samples/CREDITS.md`), compared by
+  ear before building; the user kept all three, with a picker. A note without its own
+  recording is the nearest one sped up or slowed down, by five semitones at most and
+  usually one or two. The recordings' own tuning is corrected on playback.
+- *No audio library.* One node chain and a few functions; Tone.js would have been
+  larger than the rest of the app.
+- *It behaves like the instrument.* A note starts on press, not on release, and rings
+  on; a new one on the same string cuts it; other strings keep ringing. One guitar
+  serves every fretboard. Repeated plucks vary slightly, or they sound mechanical.
+- *Dragging strums.* A quick strum skips strings between two pointer events, so the
+  path is walked geometrically (`strumPath`, pure and tested), not by asking what is
+  under the pointer. On touch only vertical drags strum; horizontal ones scroll.
+- *Octaves are derived, not stored.* Tunings only name notes; each string takes the
+  octave nearest E Standard's (`openStringMidi`). No model or schema change.
+- *Loaded on demand*, about 0.5 MB per guitar, and the audio device is released when
+  audio mode ends — after the room has gone quiet, or the rest of the sound would
+  come out next time.
+- *The guitar is a browser preference* (`useAudioSettings`), outside boards and exports.
+- *A pulse, not a color,* shows which notes sounded, and playing doesn't focus the note,
+  since the focus ring recolors its outline.
+
+**Consequences.** Choosing a color, the eraser or "notes to keep" leaves audio mode, and
+the brush is as it was. The repository carries 1.6 MB of MP3. Chord boxes can reuse
+`pluck` as is; tabs would need a rhythm first.
+
+## 27. With a capo, open strings show the note at the capo
+**2026-12-29 · Accepted**
+
+**Context.** Fretboards show sounding pitches, but with a capo the open strings still
+showed the tuning's notes: E with a capo on 2, where a guitar gives F#. With sound,
+label and note would have disagreed.
+
+**Decision.** Fret 0 stands for the string stopped at the capo (`soundingFret`). Every
+note of a fretboard is read through `pitchClassAt`, so labels, colors, the interval
+root and the sound all agree.
+
+**Consequences.** Saved boards with a capo change on their open strings: names, and which
+of them a chord or key colors. A chord narrowed to a voicing with open strings may lose
+those notes; choose them again. The string names at the left still give the tuning.

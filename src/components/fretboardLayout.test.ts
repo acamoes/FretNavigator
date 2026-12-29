@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildFretboardModel } from './fretboardLayout';
+import { buildFretboardModel, effectiveRootNote, strumPath } from './fretboardLayout';
 import { createFretboard } from '../store/factories';
 import { DEFAULT_NOTE_STYLE } from '../store/colorPresets';
 import { intervalFrom } from '../music-theory';
@@ -65,5 +65,56 @@ describe('interval peek (hold a note)', () => {
   it('works from pitch class 0 and is off without a held note', () => {
     expect(buildFretboardModel(fb, { peekRoot: 0 }).cells.find((c) => c.pc === 0)!.label).toBe('R');
     expect(buildFretboardModel(fb, { peekRoot: null })).toEqual(buildFretboardModel(fb));
+  });
+});
+
+describe('capo', () => {
+  it('open strings show the note heard at the capo; fretted notes do not move', () => {
+    const { cells } = buildFretboardModel(createFretboard({ capo: 2 }));
+    const label = (fret: number) => cells.find((c) => c.stringIndex === 0 && c.fret === fret)!.label;
+    expect(label(0)).toBe('F#');
+    expect(label(2)).toBe('F#');
+    expect(label(3)).toBe('G');
+  });
+
+  it('an open pinned note is the root at the capo', () => {
+    const selectedNotes = [{ stringIndex: 0, fret: 0, style: DEFAULT_NOTE_STYLE }];
+    expect(effectiveRootNote(createFretboard({ capo: 2, selectedNotes }))).toBe(6);
+  });
+});
+
+describe('strumming', () => {
+  const model = buildFretboardModel(createFretboard());
+  const at = (stringIndex: number, fret: number, dx = 0) => {
+    const c = model.cells.find((k) => k.stringIndex === stringIndex && k.fret === fret)!;
+    return { x: c.x + dx, y: c.y };
+  };
+  const strings = (hits: { cell: { stringIndex: number } }[]) => hits.map((h) => h.cell.stringIndex);
+
+  it('plays every string crossed, in order, however far the pointer jumps', () => {
+    const { hits, last } = strumPath(model, at(0, 3), at(5, 3), null);
+    expect(strings(hits)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(hits.every((h) => h.cell.fret === 3)).toBe(true);
+    expect(hits.map((h) => h.at)).toEqual([...hits.map((h) => h.at)].sort((a, b) => a - b));
+    expect(last?.stringIndex).toBe(5);
+  });
+
+  it('plays in the gap between two dots of a string', () => {
+    expect(strings(strumPath(model, at(1, 3, 18), at(3, 3, 18), null).hits)).toEqual([1, 2, 3]);
+  });
+
+  it('does not replay the note it is on until it leaves for another or off the neck', () => {
+    const first = strumPath(model, at(5, 3), at(5, 3), null);
+    expect(strumPath(model, at(5, 3), at(5, 3, 5), first.last).hits).toEqual([]);
+    const above = { x: at(5, 3).x, y: 0 };
+    const off = strumPath(model, at(5, 3), above, first.last);
+    expect(off.last).toBeNull();
+    expect(strings(strumPath(model, above, at(4, 3), off.last).hits)).toEqual([5, 4]);
+  });
+
+  it('does not play behind the capo', () => {
+    const capo = buildFretboardModel(createFretboard({ capo: 4 }));
+    expect(strumPath(capo, at(0, 2), at(5, 2), null).hits).toEqual([]);
+    expect(strumPath(capo, at(0, 0), at(5, 0), null).hits).toHaveLength(6);
   });
 });

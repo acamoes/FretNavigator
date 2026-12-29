@@ -13,6 +13,8 @@ import {
   noteName,
   parseChordId,
   pitchAt,
+  PitchClass,
+  soundingFret,
 } from '../music-theory';
 import { chordColor } from '../store/colorPresets';
 
@@ -128,6 +130,12 @@ function pickTextColor(bg: string): string {
   return lum > 0.6 ? '#12151c' : '#ffffff';
 }
 
+/** The note heard at a position of a fretboard, in its tuning and with its capo. */
+export function pitchClassAt(fb: Fretboard, stringIndex: number, fret: number): PitchClass {
+  const tuning = getTuning(fb.tuningId) ?? getTuning('standard')!;
+  return pitchAt(tuning.strings[stringIndex], soundingFret(fret, fb.capo));
+}
+
 /**
  * The root note used for intervals mode. Prefers the explicit Root dropdown;
  * otherwise falls back to the first note the user pinned on the fretboard, so
@@ -136,9 +144,8 @@ function pickTextColor(bg: string): string {
 export function effectiveRootNote(fb: Fretboard): number | null {
   if (fb.rootNote !== null) return fb.rootNote;
   if (fb.selectedNotes.length > 0) {
-    const tuning = getTuning(fb.tuningId) ?? getTuning('standard')!;
     const n = fb.selectedNotes[0];
-    return pitchAt(tuning.strings[n.stringIndex], n.fret);
+    return pitchClassAt(fb, n.stringIndex, n.fret);
   }
   return null;
 }
@@ -149,8 +156,7 @@ export function effectiveRootNote(fb: Fretboard): number | null {
  */
 export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): FretboardModel {
   const tuning = getTuning(fb.tuningId) ?? getTuning('standard')!;
-  const strings = tuning.strings;
-  const numStrings = strings.length;
+  const numStrings = tuning.strings.length;
 
   const keySet = keyPitchClasses(fb.keyId);
   const peekRoot = opts.peekRoot ?? null;
@@ -193,7 +199,7 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
     const row = numStrings - 1 - si;
     const y = stringYs[row];
     for (let fret = 0; fret <= fb.numFrets; fret++) {
-      const pc = pitchAt(strings[si], fret);
+      const pc = pitchClassAt(fb, si, fret);
       const behindCapo = fb.capo > 0 && fret > 0 && fret < fb.capo;
 
       const name = noteName(pc, fb.preferFlats);
@@ -256,6 +262,49 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
   const stringLabels = [...tuning.labels].reverse();
 
   return { width, height, stringYs, fretXs, cells, stringLabels, numFrets: fb.numFrets, capo: fb.capo };
+}
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * The note under a point, for playing: each string's lane and each fret are one
+ * target, so a strum between two dots still plays. Undefined near the line
+ * between two targets (so a wobble there doesn't trigger both) and behind the
+ * capo; null off the neck.
+ */
+function noteAt(model: FretboardModel, { x, y }: Point): Cell | null | undefined {
+  const row = Math.round((y - GEOM.marginTop) / GEOM.stringGap);
+  const fret = Math.max(0, Math.floor((x - GEOM.marginLeft) / GEOM.fretWidth) + 1);
+  const rows = model.stringYs.length;
+  if (row < 0 || row >= rows || fret > model.numFrets || x < GEOM.marginLeft - GEOM.fretWidth) return null;
+  const cell = model.cells[(rows - 1 - row) * (model.numFrets + 1) + fret];
+  const near = Math.abs(y - cell.y) <= GEOM.stringGap * 0.42 && Math.abs(x - cell.x) <= GEOM.fretWidth * 0.42;
+  return near && !cell.behindCapo ? cell : undefined;
+}
+
+/**
+ * Notes played by moving from one point to another, in order, with how far along
+ * the way (0..1) each one is. `last` is the note the pointer was already on: it
+ * isn't played again until the pointer has been on another one or off the neck.
+ */
+export function strumPath(
+  model: FretboardModel,
+  from: Point,
+  to: Point,
+  last: Cell | null,
+): { hits: { cell: Cell; at: number }[]; last: Cell | null } {
+  const hits: { cell: Cell; at: number }[] = [];
+  const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 4));
+  for (let i = 1; i <= steps; i++) {
+    const at = i / steps;
+    const cell = noteAt(model, { x: from.x + (to.x - from.x) * at, y: from.y + (to.y - from.y) * at });
+    if (cell && cell !== last) hits.push({ cell, at });
+    if (cell !== undefined) last = cell;
+  }
+  return { hits, last };
 }
 
 /** Plain note-map cell (low-key). */

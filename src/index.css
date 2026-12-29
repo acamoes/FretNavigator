@@ -1540,13 +1540,19 @@ textarea:focus {
   accent-color: var(--brown);
 }
 
-.brush__eraser {
+.brush__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sm);
+  align-self: flex-end;
+}
+.brush__tool {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  align-self: flex-end;
 }
-.brush__eraser--active {
+.brush__tool--active {
   color: var(--brown);
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--brown);
 }
@@ -1563,6 +1569,15 @@ textarea:focus {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+.legend__retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 .legend__title {
   min-width: 15em; /* the dots stay put when the text changes */
@@ -1635,6 +1650,19 @@ textarea:focus {
 }
 .cell__hit {
   fill: transparent;
+}
+/* Audio mode: a finger moving across the strings strums; along them it scrolls. */
+.fretboard-svg--audio {
+  touch-action: pan-x;
+}
+.cell__pulse {
+  fill: none;
+  stroke: var(--brown);
+  stroke-width: 3;
+  opacity: 0;
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 .cell--interactive {
   cursor: pointer;

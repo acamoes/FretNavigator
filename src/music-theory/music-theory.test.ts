@@ -7,7 +7,9 @@ import {
   mod12,
   noteName,
   parseNote,
+  openStringMidi,
   pitchAt,
+  soundingFret,
   scalePitchClasses,
   getScaleType,
   chordId,
@@ -218,5 +220,24 @@ describe('fretboard', () => {
     expect(pitchAt(4, 5)).toBe(9);
     // A string (9) + 12 = octave A (9)
     expect(pitchAt(9, 12)).toBe(9);
+  });
+
+  it('with a capo, open strings sound at the capo and fretted notes are unchanged', () => {
+    expect(soundingFret(0, 2)).toBe(2);
+    expect(soundingFret(5, 2)).toBe(5);
+    expect(soundingFret(0, 0)).toBe(0);
+  });
+
+  it('puts open strings in the right octave', () => {
+    const midi = (id: string) => getTuning(id)!.strings.map((_, i) => openStringMidi(getTuning(id)!, i));
+    expect(midi('standard')).toEqual([40, 45, 50, 55, 59, 64]); // E2 A2 D3 G3 B3 E4
+    expect(midi('drop-d')).toEqual([38, 45, 50, 55, 59, 64]);
+    expect(midi('b-standard')).toEqual([35, 40, 45, 50, 54, 59]);
+    expect(midi('open-a')).toEqual([40, 45, 52, 57, 61, 64]);
+    for (const t of TUNINGS) {
+      const notes = midi(t.id);
+      expect(notes.map(mod12), t.id).toEqual(t.strings);
+      expect([...notes].sort((a, b) => a - b), t.id).toEqual(notes); // low to high
+    }
   });
 });

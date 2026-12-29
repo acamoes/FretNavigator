@@ -1,6 +1,8 @@
+import { useRef } from 'react';
 import { Fretboard } from '../types';
-import { BuildOptions, buildFretboardModel, GEOM } from './fretboardLayout';
+import { BuildOptions, buildFretboardModel, Cell, GEOM } from './fretboardLayout';
 import type { HoldPeek } from './useHoldPeek';
+import { useStrum } from './useStrum';
 import { hasDoubleDot, hasSingleDot } from '../music-theory';
 
 interface Props {
@@ -10,6 +12,11 @@ interface Props {
   onCellErase?: (stringIndex: number, fret: number) => void;
   /** Hold a note to see the intervals from it, in place of all other colors. */
   peek?: HoldPeek;
+  /**
+   * Audio mode: press or strum to play notes. Takes over from every other gesture.
+   * Returns whether the note sounds. `force` is 0..1, `delay` in seconds.
+   */
+  onPlay?: (stringIndex: number, fret: number, force: number, delay: number) => boolean;
   /** Isolate one chord of the progression (dim the rest). Report passes none. */
   focusedChordIndex?: number | null;
   /** "Select notes to keep" mode for one chord. */
@@ -31,6 +38,18 @@ function piePaths(cx: number, cy: number, r: number, colors: string[]) {
   });
 }
 
+/** A ring that spreads from a note as it sounds; it leaves the note's own colors alone. */
+function pulse(ring: Element | null | undefined, delay: number) {
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  ring?.animate(
+    [
+      { opacity: 1, transform: 'scale(1)' },
+      { opacity: 0, transform: still ? 'scale(1)' : 'scale(1.5)' },
+    ],
+    { duration: 480, delay: delay * 1000, easing: 'ease-out' },
+  );
+}
+
 /** Text props that outline a label in `color`, drawn behind its glyphs. */
 function halo(color: string | undefined, width = 3) {
   return color ? { stroke: color, strokeWidth: width, strokeLinejoin: 'round' as const, paintOrder: 'stroke' } : {};
@@ -45,17 +64,30 @@ export function FretboardDiagram({
   onCellClick,
   onCellErase,
   peek,
+  onPlay,
   focusedChordIndex,
   refine,
 }: Props) {
   const model = buildFretboardModel(fretboard, { focusedChordIndex, refine, peekRoot: peek?.peekRoot });
   const interactive = !!onCellClick;
+  const svgRef = useRef<SVGSVGElement>(null);
+  const play = (cell: Cell, force: number, delay: number) => {
+    if (onPlay?.(cell.stringIndex, cell.fret, force, delay)) {
+      pulse(svgRef.current?.querySelector(`[data-pulse="${cell.stringIndex}:${cell.fret}"]`), delay);
+    }
+  };
+  const startStrum = useStrum(model, play);
   const top = model.stringYs[0];
   const bottom = model.stringYs[model.stringYs.length - 1];
 
   return (
     <svg
-      className="fretboard-svg"
+      ref={svgRef}
+      className={`fretboard-svg${onPlay ? ' fretboard-svg--audio' : ''}`}
+      onPointerDown={onPlay && startStrum}
+      // Playing doesn't focus the note: the focus ring would recolor its outline.
+      onMouseDown={onPlay && ((e) => e.preventDefault())}
+      onContextMenu={onPlay && ((e) => e.preventDefault())}
       viewBox={`0 0 ${model.width} ${model.height}`}
       preserveAspectRatio="xMidYMid meet"
       // Keep a usable minimum width (scrolls) only in the interactive card; the
@@ -160,16 +192,21 @@ export function FretboardDiagram({
           <g
             key={key}
             className={`cell${interactive ? ' cell--interactive' : ''}${isPlain ? ' cell--plain' : ''}`}
-            onPointerDown={peek ? (e) => peek.startPress(e, cell.pc) : undefined}
+            onPointerDown={peek && !onPlay ? (e) => peek.startPress(e, cell.pc) : undefined}
             onClick={
-              interactive
+              onPlay
+                ? (e) => {
+                    // Pointers play on press (above); this is a screen reader's click.
+                    if (e.detail === 0) play(cell, 0.95, 0);
+                  }
+                : interactive
                 ? () => {
                     if (!peek?.wasHold()) onCellClick!(cell.stringIndex, cell.fret);
                   }
                 : undefined
             }
             onContextMenu={
-              onCellErase
+              onCellErase && !onPlay
                 ? (e) => {
                     e.preventDefault();
                     if (!peek?.wasHold()) onCellErase(cell.stringIndex, cell.fret);
@@ -183,8 +220,9 @@ export function FretboardDiagram({
                 ? (e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      onCellClick!(cell.stringIndex, cell.fret);
-                    } else if (onCellErase && (e.key === 'Delete' || e.key === 'Backspace')) {
+                      if (!onPlay) onCellClick!(cell.stringIndex, cell.fret);
+                      else if (!e.repeat) play(cell, 0.95, 0);
+                    } else if (onCellErase && !onPlay && (e.key === 'Delete' || e.key === 'Backspace')) {
                       e.preventDefault();
                       onCellErase(cell.stringIndex, cell.fret);
                     }
@@ -234,6 +272,15 @@ export function FretboardDiagram({
                 strokeWidth={h.layer === 'manual' || (h.layer === 'chord' && h.chordRoot) ? 2.5 : 1.25}
                 strokeDasharray={h.strokeDasharray}
                 className="cell__dot"
+              />
+            )}
+            {onPlay && (
+              <circle
+                className="cell__pulse"
+                data-pulse={key}
+                cx={cell.x}
+                cy={cell.y}
+                r={GEOM.noteRadius + 1.5}
               />
             )}
             {cell.subLabel ? (

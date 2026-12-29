@@ -43,7 +43,10 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `FretboardControls.tsx` | Tuning, frets, capo, notes/intervals, key, chord progression. |
 | `FretboardDiagram.tsx` | **SVG renderer** of a fretboard model (interactive *or* static); shared by the card **and** the report. |
 | `useHoldPeek.ts` | Hook for the press-and-hold gesture behind the interval peek; tells a hold from a click. Owned by `FretboardCard`, wired to the notes by `FretboardDiagram`. |
-| `NoteBrush.tsx` | Color/outline brush for pinning notes, plus the **By interval** brush (each note takes its interval's color from the root) and the **Eraser**. |
+| `useStrum.ts` | Hook for playing in audio mode: press a note, drag to strum. Walks the path between pointer events with `strumPath`. |
+| `useGuitarSound.ts` | Hook that loads the chosen guitar and holds the audio device while audio mode is on; reports loading / ready / error. |
+| `AudioHint.tsx` | Takes the interval legend's place in audio mode: how to play, or the loading / error message. |
+| `NoteBrush.tsx` | Color/outline brush for pinning notes, plus the **By interval** brush (each note takes its interval's color from the root) and the tools that take over from it, **Eraser** and **Audio** (with its guitar picker). |
 | `StrummingEditor.tsx` | Board-level strumming pattern editor (palette). |
 | `StrummingDiagram.tsx` | Pure SVG render of a strumming pattern (editor + report). |
 | `TabCard.tsx` | Tab (tablature) section editor: keyboard grid + fretboard-click input; `x` writes a muted note, `m` palm-mutes the column, `/` slides into the next note. |
@@ -56,7 +59,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 ### Pure logic (no React, unit-tested)
 | File | Role |
 | --- | --- |
-| `src/components/fretboardLayout.ts` | The **heart**: `buildFretboardModel()` turns a `Fretboard` into geometry + a per-cell highlight model (priority `manual > chord > key > interval > plain`). Also `effectiveRootNote`, `computeHighlight`, `GEOM`. (Lives in `components/` but is pure.) |
+| `src/components/fretboardLayout.ts` | The **heart**: `buildFretboardModel()` turns a `Fretboard` into geometry + a per-cell highlight model (priority `manual > chord > key > interval > plain`). Also `pitchClassAt` (the note heard at a position, capo included), `strumPath` (notes a drag passes over), `effectiveRootNote`, `computeHighlight`, `GEOM`. (Lives in `components/` but is pure.) |
 | `src/music-theory/notes.ts` | Pitch classes 0–11, note naming, `mod12`. |
 | `src/music-theory/intervals.ts` | Interval labels + the one interval color convention (a color per degree; altered notes share it). |
 | `src/music-theory/scales.ts` | Scale/key formulas, `parseKeyId`. |
@@ -65,13 +68,21 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `src/components/chordBox.ts` | What a chord box draws and is called (`chordBoxShape`/`chordBoxName`, catalog or manual), and the manual edits (`toggleFret`, `toggleString`, `setStartFret`). Shared by `ChordsCard` and the report. (Lives in `components/` but is pure.) |
 | `src/components/tabEdits.ts` | Pure tab edits: `toggleTie` (slur / slide to the next note; setting one moves the cursor on and appends a column at the end). Used by `TabCard`. (Lives in `components/` but is pure.) |
 | `src/music-theory/chordShapes.ts` | `chordShapes()`: curated guitar fingerings — every position of each chord, 12 chord types, standard tuning; `inferBarre()` for hand-drawn fingerings. |
-| `src/music-theory/fretboard.ts` | `TUNINGS` (6-string, grouped by `TUNING_FAMILIES`), `getTuning`, `pitchAt` (string+fret → pitch), inlay dots. |
+| `src/music-theory/fretboard.ts` | `TUNINGS` (6-string, grouped by `TUNING_FAMILIES`), `getTuning`, `pitchAt` (string+fret → pitch), `openStringMidi` (a string's octave), `soundingFret` (capo), inlay dots. |
 | `src/music-theory/index.ts` | Barrel re-exporting the seven modules above. |
+
+### Audio (`src/audio/`)
+| File | Role |
+| --- | --- |
+| `guitars.ts` | The recorded guitars and `sampleFor` (which recording plays a note, at what rate). Pure. |
+| `guitarPlayer.ts` | Web Audio player: `loadGuitar`, `pluck`, `dampAll`, `holdAudioDevice`. One guitar for the whole app; nothing is created or downloaded before audio mode is used. No React. |
+| `samples/` | The recordings, one MP3 per note, and `CREDITS.md` (all CC0). Bundled by Vite as hashed assets. |
 
 ### State + Persistence ("backend" = local)
 | File | Role |
 | --- | --- |
 | `src/store/useStore.ts` | The **Zustand store**: `boards` + all actions (board / section / fretboard / tab / note level); `persist` config with `version = SCHEMA_VERSION`; `migrate()` + `merge()` (self-heal via `normalizeSections`/`normalizeChords`); `useBoard` selector. Writes to `localStorage`. |
+| `src/store/useAudioSettings.ts` | The guitar chosen for audio mode: a browser preference under its own `localStorage` key, not part of any board. |
 | `src/store/factories.ts` | Constructors + normalizers: `createBoard/createFretboard/createTabSection/createStrummingPattern`, `clone*`, `normalizeChords/normalizeSections`, `uid`. |
 | `src/store/colorPresets.ts` | Color palettes (brush, `CHORD_PALETTE`, default note style) and `intervalBrushStyle` (what the interval brush paints). |
 | `src/store/pinnedNotes.ts` | `paintNote`: what a click with the brush does to the pinned notes (pin, add a second color, take a color off); `eraseNote`: unpin whatever the colors. Pure. |
@@ -84,10 +95,11 @@ layer (`src/store/`), which persists locally — there is no network tier.
 
 ## Tests (Vitest, co-located `*.test.ts`, run with `npm test`)
 - `src/music-theory/music-theory.test.ts` — music theory (notes, intervals, scales, chords, diatonic harmony).
-- `src/components/fretboardLayout.test.ts` — `buildFretboardModel` (highlights, `keep` voicing, refine, interval peek).
+- `src/components/fretboardLayout.test.ts` — `buildFretboardModel` (highlights, `keep` voicing, refine, interval peek, capo) and `strumPath`.
 - `src/store/factories.test.ts` — factories, `normalizeSections`, clones, strumming/tab.
 - `src/store/ioBoard.test.ts` — export/import round trip (library + single board, legacy and junk files).
 - `src/music-theory/chordShapes.test.ts` — every shape replayed through the theory (right notes, four-fret window).
+- `src/audio/guitars.test.ts` — a file for every listed sample; every note of every tuning has a nearby recording.
 - `src/components/chordBox.test.ts` — manual chord edits, what a box draws/prints, `inferBarre` against the catalog.
 - `src/components/tabEdits.test.ts` — tying to the next note: from the last column, toggling off, slide vs slur.
 - `src/store/pinnedNotes.test.ts` — painting pinned notes: second color, taking a color off, erasing, persistence of both colors.
@@ -123,6 +135,7 @@ flowchart TD
         FC --> FCtrl["FretboardControls"]
         FC --> FD["FretboardDiagram (SVG)"]
         FC --> NB["NoteBrush"]
+        FC --> GP["audio/ · guitarPlayer (Web Audio)"]
         SE --> SD["StrummingDiagram"]
         TC --> TD["TabDiagram (HTML)"]
         TC --> FD
