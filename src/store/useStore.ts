@@ -12,7 +12,7 @@ import {
   normalizeSections,
   uid,
 } from './factories';
-import { paintNote } from './pinnedNotes';
+import { eraseNote, paintNote } from './pinnedNotes';
 
 interface StoreState {
   boards: Board[];
@@ -44,6 +44,8 @@ interface StoreState {
   // Note-level actions
   /** Click a position with the brush: adds or takes off a color (see `paintNote`). */
   paintNote: (boardId: string, fretboardId: string, stringIndex: number, fret: number, brush: NoteStyle) => void;
+  /** Unpin one note, whatever its colors. */
+  eraseNote: (boardId: string, fretboardId: string, stringIndex: number, fret: number) => void;
   clearSelectedNotes: (boardId: string, fretboardId: string) => void;
 }
 
@@ -192,6 +194,16 @@ export const useStore = create<StoreState>()(
             mapFretboard(b, fretboardId, (fb) => ({
               ...fb,
               selectedNotes: paintNote(fb.selectedNotes, stringIndex, fret, brush),
+            })),
+          ),
+        })),
+
+      eraseNote: (boardId, fretboardId, stringIndex, fret) =>
+        set((s) => ({
+          boards: mapBoard(s.boards, boardId, (b) =>
+            mapFretboard(b, fretboardId, (fb) => ({
+              ...fb,
+              selectedNotes: eraseNote(fb.selectedNotes, stringIndex, fret),
             })),
           ),
         })),

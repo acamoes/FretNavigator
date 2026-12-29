@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NoteStyle, SelectedNote } from '../types';
 import { buildFretboardModel } from '../components/fretboardLayout';
 import { cloneFretboard, createFretboard, normalizeSections } from './factories';
-import { paintNote } from './pinnedNotes';
+import { eraseNote, paintNote } from './pinnedNotes';
 
 const style = (fill: string, stroke = '#000000'): NoteStyle => ({ fill, stroke, strokeStyle: 'solid' });
 const RED = style('#b23a2e');
@@ -38,6 +38,14 @@ describe('painting a pinned note', () => {
   it('keeps other notes and the order (the first pinned note is the interval root)', () => {
     const notes = paintNote(click(RED), 0, 3, RED);
     expect(paintNote(notes, 2, 5, BLUE).map((n) => n.fret)).toEqual([5, 3]);
+  });
+});
+
+describe('erasing a pinned note', () => {
+  it('takes both colors off at once and leaves other notes alone', () => {
+    const notes = paintNote(click(RED, BLUE), 0, 3, OCHRE);
+    expect(eraseNote(notes, 2, 5)).toEqual([{ stringIndex: 0, fret: 3, style: OCHRE }]);
+    expect(eraseNote(notes, 2, 3)).toEqual(notes); // not pinned
   });
 });
 

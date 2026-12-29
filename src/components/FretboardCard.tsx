@@ -20,6 +20,8 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
   const [brush, setBrush] = useState<NoteStyle>(DEFAULT_NOTE_STYLE);
   // Transient, like the brush: paint each clicked note by its interval from the root.
   const [byInterval, setByInterval] = useState(false);
+  // Transient: the eraser. The brush underneath is kept for when it's put down.
+  const [erasing, setErasing] = useState(false);
   // Transient: which chord of the progression is isolated (null = show all).
   const [focusedChordIndex, setFocusedChordIndex] = useState<number | null>(null);
   // Transient: chord being refined ("select notes to keep") + the draft selection.
@@ -31,6 +33,7 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
   const duplicateFretboard = useStore((s) => s.duplicateFretboard);
   const moveFretboard = useStore((s) => s.moveFretboard);
   const paintNote = useStore((s) => s.paintNote);
+  const eraseNote = useStore((s) => s.eraseNote);
   const clearSelectedNotes = useStore((s) => s.clearSelectedNotes);
 
   const brushRoot = effectiveRootNote(fb);
@@ -82,6 +85,13 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
     cancelRefine();
   };
 
+  /** Eraser, right-click or Delete: unpin the note. Does nothing while refining. */
+  const handleCellErase = (stringIndex: number, fret: number) => {
+    if (refining) return;
+    if (!fb.selectedNotes.some((n) => n.stringIndex === stringIndex && n.fret === fret)) return;
+    eraseNote(board.id, fb.id, stringIndex, fret);
+  };
+
   const handleCellClick = (stringIndex: number, fret: number) => {
     // Refine mode: clicking a chord tone toggles it in the "keep" selection.
     if (refiningChordIndex !== null) {
@@ -92,6 +102,11 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
       if (!chordToneRoles(entry.id).has(pc)) return; // only this chord's notes are selectable
       const key = `${stringIndex}:${fret}`;
       setKeepDraft((d) => (d.includes(key) ? d.filter((k) => k !== key) : [...d, key]));
+      return;
+    }
+
+    if (erasing) {
+      handleCellErase(stringIndex, fret);
       return;
     }
 
@@ -212,6 +227,7 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
           <FretboardDiagram
             fretboard={fb}
             onCellClick={handleCellClick}
+            onCellErase={handleCellErase}
             focusedChordIndex={focusedChordIndex}
             refine={refining ? { chordIndex: refiningChordIndex!, keepKeys: new Set(keepDraft) } : undefined}
           />
@@ -224,6 +240,8 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
           onChange={setBrush}
           byInterval={byInterval}
           onByIntervalChange={setByInterval}
+          erasing={erasing}
+          onErasingChange={setErasing}
           rootName={brushRoot === null ? null : noteName(brushRoot, fb.preferFlats)}
         />
         {fb.selectedNotes.length > 0 && (

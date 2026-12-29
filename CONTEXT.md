@@ -87,3 +87,8 @@ Painting pinned notes by their interval from the root, one color per degree
 altered note takes its degree's color, the tritone counting as a flat 5th. A
 note keeps the color it was painted with when the root later changes.
 _Avoid_: intervals mode (that is the live labelling of every note), degree colors
+
+**Eraser**:
+Unpinning a note in one go, whatever its colors. It only touches pinned notes:
+color that comes from a chord or a key stays.
+_Avoid_: clear (that is every pinned note on the fretboard at once)

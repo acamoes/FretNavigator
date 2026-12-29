@@ -33,6 +33,11 @@ export function paintNote(
   return notes.map((n) => (isTarget(n) ? painted : n));
 }
 
+/** Unpin a position whatever its colors; unpinned positions are left alone. */
+export function eraseNote(notes: SelectedNote[], stringIndex: number, fret: number): SelectedNote[] {
+  return notes.filter((n) => !(n.stringIndex === stringIndex && n.fret === fret));
+}
+
 function sameStyle(a: NoteStyle, b: NoteStyle): boolean {
   return a.fill === b.fill && a.stroke === b.stroke && a.strokeStyle === b.strokeStyle;
 }

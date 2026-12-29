@@ -1540,6 +1540,17 @@ textarea:focus {
   accent-color: var(--brown);
 }
 
+.brush__eraser {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-end;
+}
+.brush__eraser--active {
+  color: var(--brown);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--brown);
+}
+
 /* ---------- Legend ---------- */
 .legend {
   display: flex;

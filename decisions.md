@@ -639,3 +639,26 @@ are in `paintNote` (`store/pinnedNotes.ts`, pure and tested).
 **Consequences.** Recoloring takes two clicks: add the new color, then click with
 the old one to remove it. That includes interval-painted notes after a root
 change. An app version without `style2` shows only the first color.
+
+## 24. An eraser for pinned notes (adds to #23)
+**2026-12-29 · Accepted**
+
+**Context.** With #23, clearing a note needed the brush to match it exactly: any
+other color was added instead, and a two-color note took a pick and a click per
+color. The only other way out was clearing every pinned note.
+
+**Decision.** An **Eraser** toggle in `NoteBrush`; with it on, a click unpins the
+note whatever its colors. Right-click, or Delete / Backspace on the focused note,
+does the same without switching tool.
+
+- *The whole note, not one half.* The halves are too small to aim at by touch.
+  To take one color off, click with that color, as in #23.
+- *It stays on* until a fill, outline, dash or By interval is picked, or it's
+  pressed again, which brings back the brush as it was. Transient local state in
+  `FretboardCard`, like the rest of the brush.
+- *Pinned notes only.* Chord, key and interval colors are derived, not painted.
+- *Off while choosing notes to keep* (#3): clicks still pick chord notes, and
+  right-click and Delete do nothing.
+
+**Consequences.** The browser's context menu no longer opens over a note on an
+editable fretboard. There is still no undo for an erased note.

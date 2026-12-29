@@ -5,6 +5,8 @@ import { hasDoubleDot, hasSingleDot } from '../music-theory';
 interface Props {
   fretboard: Fretboard;
   onCellClick?: (stringIndex: number, fret: number) => void;
+  /** Right-click, or Delete / Backspace on the focused note. */
+  onCellErase?: (stringIndex: number, fret: number) => void;
   /** Isolate one chord of the progression (dim the rest). Report passes none. */
   focusedChordIndex?: number | null;
   /** "Select notes to keep" mode for one chord. */
@@ -35,7 +37,7 @@ function halo(color: string | undefined, width = 3) {
  * Renders a fretboard as SVG. When `onCellClick` is provided the note cells
  * are interactive; otherwise it renders as a static (report/print) diagram.
  */
-export function FretboardDiagram({ fretboard, onCellClick, focusedChordIndex, refine }: Props) {
+export function FretboardDiagram({ fretboard, onCellClick, onCellErase, focusedChordIndex, refine }: Props) {
   const model = buildFretboardModel(fretboard, { focusedChordIndex, refine });
   const interactive = !!onCellClick;
   const top = model.stringYs[0];
@@ -149,6 +151,14 @@ export function FretboardDiagram({ fretboard, onCellClick, focusedChordIndex, re
             key={key}
             className={`cell${interactive ? ' cell--interactive' : ''}${isPlain ? ' cell--plain' : ''}`}
             onClick={interactive ? () => onCellClick!(cell.stringIndex, cell.fret) : undefined}
+            onContextMenu={
+              onCellErase
+                ? (e) => {
+                    e.preventDefault();
+                    onCellErase(cell.stringIndex, cell.fret);
+                  }
+                : undefined
+            }
             role={interactive ? 'button' : undefined}
             tabIndex={interactive ? 0 : undefined}
             onKeyDown={
@@ -157,6 +167,9 @@ export function FretboardDiagram({ fretboard, onCellClick, focusedChordIndex, re
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       onCellClick!(cell.stringIndex, cell.fret);
+                    } else if (onCellErase && (e.key === 'Delete' || e.key === 'Backspace')) {
+                      e.preventDefault();
+                      onCellErase(cell.stringIndex, cell.fret);
                     }
                   }
                 : undefined
