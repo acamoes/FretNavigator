@@ -42,6 +42,10 @@ What kind of triad a degree of the key carries: major, minor, diminished or
 augmented. It is the triad's; the seventh chord on the same degree may differ.
 _Avoid_: type (that is any chord's full kind, sevenths included), mode
 
+**Dominant 7th**:
+A major chord with a minor 7th (G7), on whatever degree of the key it falls.
+_Avoid_: dominant alone (that is the 5th degree's function, whatever its chord)
+
 ### Chord boxes
 
 **Position**:

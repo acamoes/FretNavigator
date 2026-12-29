@@ -165,6 +165,17 @@ describe('diatonic harmony', () => {
     expect(qualities(keyId(9, 'harmonic-minor'))[2]).toBe('Augmented'); // III+
   });
 
+  it('finds the dominant 7ths by their sound, not by their degree', () => {
+    const dominants = (id: string) =>
+      keySummary(id)!
+        .chords.filter((c) => c.isDominant)
+        .map((c) => `${c.numeral} ${c.seventhName}`);
+    expect(dominants(keyId(0, 'major'))).toEqual(['V G7']);
+    expect(dominants(keyId(2, 'minor'))).toEqual(['VII C7']); // its v is Am7
+    expect(dominants(keyId(9, 'harmonic-minor'))).toEqual(['V E7']);
+    expect(dominants(keyId(9, 'melodic-minor'))).toEqual(['IV D7', 'V E7']);
+  });
+
   it('pentatonic scales report notes but no diatonic chords', () => {
     const s = keySummary(keyId(0, 'major-pentatonic'))!;
     expect(s.notes).toHaveLength(5);

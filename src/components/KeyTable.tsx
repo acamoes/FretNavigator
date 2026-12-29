@@ -54,6 +54,14 @@ export function KeyTable({ keyId, variant = 'screen' }: Props) {
                     <td className="key-table__chord">{c.triadName}</td>
                     <td className="key-table__chord" title={c.seventhNotes}>
                       {c.seventhName}
+                      {c.isDominant && (
+                        <span
+                          className="quality-tag quality-tag--dominant"
+                          title="Dominant 7th: a major chord with a minor 7th"
+                        >
+                          Dom
+                        </span>
+                      )}
                     </td>
                     <td className="key-table__fn">{c.functionName}</td>
                   </tr>

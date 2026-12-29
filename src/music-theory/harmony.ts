@@ -27,6 +27,8 @@ export interface DiatonicChord {
   seventhName: string;
   /** The seventh chord's spelled tones, e.g. "D F A C". */
   seventhNotes: string;
+  /** Whether the seventh chord is a dominant 7th (G7), on whatever degree. */
+  isDominant: boolean;
   /** Degree name: "Tonic", "Supertonic", … "Leading tone" / "Subtonic". */
   functionName: string;
 }
@@ -144,6 +146,7 @@ function diatonicChords(pcs: PitchClass[], notes: string[], root: PitchClass): D
       triadName: triad ? `${rootName}${triad.symbol}` : '—',
       seventhName: seventh ? `${rootName}${seventh.symbol}` : '—',
       seventhNotes: [0, 2, 4, 6].map((o) => notes[mod7(i + o)]).join(' '),
+      isDominant: seventh?.id === '7',
       functionName,
     };
   });

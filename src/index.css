@@ -665,6 +665,11 @@ textarea:focus {
   background: #4c7a99; /* and its blue */
   color: var(--white);
 }
+.quality-tag--dominant {
+  margin-left: var(--sm);
+  background: #8a6aa0; /* the purple of the 7th */
+  color: var(--white);
+}
 .key-table td.key-table__fn {
   padding-right: 0;
 }
@@ -697,7 +702,7 @@ textarea:focus {
   gap: var(--md);
 }
 .key-table--print .key-table__shapes {
-  flex: 1 1 260px; /* shrink to stay beside the table rather than drop below it */
+  flex: 1 1 240px; /* shrink to stay beside the table rather than drop below it */
   gap: 6px 10px;
   max-width: 96mm;
 }
