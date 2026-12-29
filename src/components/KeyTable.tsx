@@ -48,7 +48,9 @@ export function KeyTable({ keyId, variant = 'screen' }: Props) {
                 {summary.chords.map((c) => (
                   <tr key={c.degree}>
                     <td className="key-table__numeral">{c.numeral}</td>
-                    <td className="key-table__quality">{c.quality}</td>
+                    <td>
+                      <span className={`quality-tag quality-tag--${c.quality.toLowerCase()}`}>{c.quality}</span>
+                    </td>
                     <td className="key-table__chord">{c.triadName}</td>
                     <td className="key-table__chord" title={c.seventhNotes}>
                       {c.seventhName}

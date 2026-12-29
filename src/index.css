@@ -639,10 +639,31 @@ textarea:focus {
   font-weight: 600;
   color: var(--text);
 }
-.key-table__quality,
 .key-table__fn {
   color: var(--text-muted);
   font-size: 15px;
+}
+/* Low enough not to make the row taller: the diagrams are sized to the table. */
+.quality-tag {
+  display: inline-block;
+  position: relative;
+  top: 2px; /* level with the text beside it */
+  vertical-align: top;
+  padding: 0 9px;
+  border-radius: var(--r-chip);
+  background: var(--surface-2); /* diminished, augmented */
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 22px;
+}
+.quality-tag--major {
+  background: #b06026; /* the palette's orange, darkened for white text */
+  color: var(--white);
+}
+.quality-tag--minor {
+  background: #4c7a99; /* and its blue */
+  color: var(--white);
 }
 .key-table td.key-table__fn {
   padding-right: 0;
@@ -680,9 +701,13 @@ textarea:focus {
   gap: 6px 10px;
   max-width: 96mm;
 }
-.key-table--print .key-table__quality,
 .key-table--print .key-table__fn {
   font-size: 12px;
+}
+.key-table--print .quality-tag {
+  padding: 0 7px;
+  font-size: 11px;
+  line-height: 17px;
 }
 
 /* ---------- Fretboard card ---------- */
