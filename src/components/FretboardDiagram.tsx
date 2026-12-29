@@ -1,5 +1,6 @@
 import { Fretboard } from '../types';
 import { BuildOptions, buildFretboardModel, GEOM } from './fretboardLayout';
+import type { HoldPeek } from './useHoldPeek';
 import { hasDoubleDot, hasSingleDot } from '../music-theory';
 
 interface Props {
@@ -7,6 +8,8 @@ interface Props {
   onCellClick?: (stringIndex: number, fret: number) => void;
   /** Right-click, or Delete / Backspace on the focused note. */
   onCellErase?: (stringIndex: number, fret: number) => void;
+  /** Hold a note to see the intervals from it, in place of all other colors. */
+  peek?: HoldPeek;
   /** Isolate one chord of the progression (dim the rest). Report passes none. */
   focusedChordIndex?: number | null;
   /** "Select notes to keep" mode for one chord. */
@@ -37,8 +40,15 @@ function halo(color: string | undefined, width = 3) {
  * Renders a fretboard as SVG. When `onCellClick` is provided the note cells
  * are interactive; otherwise it renders as a static (report/print) diagram.
  */
-export function FretboardDiagram({ fretboard, onCellClick, onCellErase, focusedChordIndex, refine }: Props) {
-  const model = buildFretboardModel(fretboard, { focusedChordIndex, refine });
+export function FretboardDiagram({
+  fretboard,
+  onCellClick,
+  onCellErase,
+  peek,
+  focusedChordIndex,
+  refine,
+}: Props) {
+  const model = buildFretboardModel(fretboard, { focusedChordIndex, refine, peekRoot: peek?.peekRoot });
   const interactive = !!onCellClick;
   const top = model.stringYs[0];
   const bottom = model.stringYs[model.stringYs.length - 1];
@@ -150,12 +160,19 @@ export function FretboardDiagram({ fretboard, onCellClick, onCellErase, focusedC
           <g
             key={key}
             className={`cell${interactive ? ' cell--interactive' : ''}${isPlain ? ' cell--plain' : ''}`}
-            onClick={interactive ? () => onCellClick!(cell.stringIndex, cell.fret) : undefined}
+            onPointerDown={peek ? (e) => peek.startPress(e, cell.pc) : undefined}
+            onClick={
+              interactive
+                ? () => {
+                    if (!peek?.wasHold()) onCellClick!(cell.stringIndex, cell.fret);
+                  }
+                : undefined
+            }
             onContextMenu={
               onCellErase
                 ? (e) => {
                     e.preventDefault();
-                    onCellErase(cell.stringIndex, cell.fret);
+                    if (!peek?.wasHold()) onCellErase(cell.stringIndex, cell.fret);
                   }
                 : undefined
             }

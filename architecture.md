@@ -42,6 +42,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `FretboardCard.tsx` | One interactive fretboard section: controls + diagram + brush; owns transient local state (chord focus/refine). |
 | `FretboardControls.tsx` | Tuning, frets, capo, notes/intervals, key, chord progression. |
 | `FretboardDiagram.tsx` | **SVG renderer** of a fretboard model (interactive *or* static); shared by the card **and** the report. |
+| `useHoldPeek.ts` | Hook for the press-and-hold gesture behind the interval peek; tells a hold from a click. Owned by `FretboardCard`, wired to the notes by `FretboardDiagram`. |
 | `NoteBrush.tsx` | Color/outline brush for pinning notes, plus the **By interval** brush (each note takes its interval's color from the root) and the **Eraser**. |
 | `StrummingEditor.tsx` | Board-level strumming pattern editor (palette). |
 | `StrummingDiagram.tsx` | Pure SVG render of a strumming pattern (editor + report). |
@@ -50,7 +51,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `ChordsCard.tsx` | Chord-grid section editor: a box per chord, with a picker and a position cycler — or, with **✎** pressed, a name field, a clickable grid and a start-fret input. |
 | `TabDiagram.tsx` | Pure HTML render of a tab (editor + report). |
 | `ReportView.tsx` | Consolidated, print-ready page; sections flow continuously and **the browser paginates** (`break-inside: avoid` per section, no JS chunking); renders the diagrams statically. |
-| `IntervalLegend.tsx` | ⚠️ Interval-color legend — **currently orphaned** (defined but imported nowhere; dead code). |
+| `IntervalLegend.tsx` | Legend of the interval peek under each editable fretboard: the gesture, a color per degree and, while a note is held, each degree's note name. |
 
 ### Pure logic (no React, unit-tested)
 | File | Role |
@@ -83,7 +84,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 
 ## Tests (Vitest, co-located `*.test.ts`, run with `npm test`)
 - `src/music-theory/music-theory.test.ts` — music theory (notes, intervals, scales, chords, diatonic harmony).
-- `src/components/fretboardLayout.test.ts` — `buildFretboardModel` (highlights, `keep` voicing, refine).
+- `src/components/fretboardLayout.test.ts` — `buildFretboardModel` (highlights, `keep` voicing, refine, interval peek).
 - `src/store/factories.test.ts` — factories, `normalizeSections`, clones, strumming/tab.
 - `src/store/ioBoard.test.ts` — export/import round trip (library + single board, legacy and junk files).
 - `src/music-theory/chordShapes.test.ts` — every shape replayed through the theory (right notes, four-fret window).

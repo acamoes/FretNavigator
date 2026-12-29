@@ -6,7 +6,9 @@ import { chordDisplayName, chordToneRoles, getTuning, noteName, pitchAt } from '
 import { effectiveRootNote } from './fretboardLayout';
 import { FretboardControls } from './FretboardControls';
 import { FretboardDiagram } from './FretboardDiagram';
+import { IntervalLegend } from './IntervalLegend';
 import { NoteBrush } from './NoteBrush';
+import { useHoldPeek } from './useHoldPeek';
 
 interface Props {
   board: Board;
@@ -27,6 +29,9 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
   // Transient: chord being refined ("select notes to keep") + the draft selection.
   const [refiningChordIndex, setRefiningChordIndex] = useState<number | null>(null);
   const [keepDraft, setKeepDraft] = useState<string[]>([]);
+
+  // Transient: the note being held down to see the intervals from it.
+  const peek = useHoldPeek();
 
   const updateFretboard = useStore((s) => s.updateFretboard);
   const deleteFretboard = useStore((s) => s.deleteFretboard);
@@ -228,10 +233,15 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
             fretboard={fb}
             onCellClick={handleCellClick}
             onCellErase={handleCellErase}
+            peek={peek}
             focusedChordIndex={focusedChordIndex}
             refine={refining ? { chordIndex: refiningChordIndex!, keepKeys: new Set(keepDraft) } : undefined}
           />
         </div>
+      </div>
+
+      <div className="fb-card__legend no-print">
+        <IntervalLegend root={peek.peekRoot} preferFlats={fb.preferFlats} />
       </div>
 
       <div className="fb-card__footer no-print">

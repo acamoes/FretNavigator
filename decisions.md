@@ -662,3 +662,28 @@ does the same without switching tool.
 
 **Consequences.** The browser's context menu no longer opens over a note on an
 editable fretboard. There is still no undo for an erased note.
+
+## 25. Interval peek: hold a note to see the intervals from it
+**2026-12-29 · Accepted**
+
+**Context.** Seeing where the 2nd, 3rd, 5th… of some note lie meant changing the
+root or painting them. It should be a glance that leaves nothing behind.
+
+**Decision.** Holding a note for 300 ms shows the major-scale degrees from it over
+the whole fretboard, in the interval brush's colors (#21); every other color is
+hidden until release. It's `BuildOptions.peekRoot` in `buildFretboardModel` (#5),
+fed by the `useHoldPeek` hook. Nothing is stored.
+
+- *Major-scale degrees only*, like Intervals mode: with altered notes too, all
+  twelve notes would light up and nothing would stand out.
+- *A hold is not a click.* Releasing it doesn't paint or erase, and a long touch's
+  context menu doesn't erase (#24). A quick click works as before.
+- *The held note stays the root* even if the pointer moves off it.
+- *A legend is always there* under the editable fretboard (`IntervalLegend`, no
+  longer orphaned): it's the only hint that the gesture exists, and showing it
+  only during the hold would shift the page under the pointer.
+- *Works with any tool*, and while choosing notes to keep, since it changes nothing.
+  Not in the report, nor on the tab's input fretboard.
+
+**Consequences.** A click slower than 300 ms peeks instead of painting. There is
+no keyboard equivalent.

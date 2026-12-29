@@ -23,6 +23,7 @@ Built with **React + TypeScript + Vite**, Zustand for state, and a pure, testabl
 - **Chord progressions.** Add several chords to one fretboard, each in its own color. All show at once; notes shared by multiple chords are **split into colored wedges** (common tones), and each chord's root is emphasized. Click a chip to **isolate** one chord.
 - **Chord voicings.** Focus a chord and _"Select notes to keep"_ → click the exact positions of a shape, then **Remove Unselected Notes** to narrow that chord to your voicing.
 - **Manual note pinning** with a color brush: preset fills + independent **outline** presets + free color pickers + dashed outline. Click a pinned note with another color to **split it in two colors**; click with a color it already has to take that color off. Clear a note with the **Eraser**, a right-click, or <kbd>Delete</kbd> on the focused note.
+- **Interval peek.** Hold any note to see its 2nd, 3rd, 4th… across the fretboard, one color per degree; release and everything is back as it was. The legend under the fretboard names each color and, while you hold, each note.
 - **Report view.** A clean, consolidated, print-ready page of every fretboard — print to PDF via the browser.
 - **Local persistence** in `localStorage` (versioned schema with automatic migrations), **per-board JSON export/import**, and **Export all** — every board in one file, for a backup or to move to another browser. Import takes either file.
 

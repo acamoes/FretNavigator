@@ -7,6 +7,7 @@ import { Fretboard, NoteStyle } from '../types';
 import {
   chordToneRoles,
   getTuning,
+  intervalFrom,
   keyPitchClasses,
   mod12,
   noteName,
@@ -74,6 +75,11 @@ export interface BuildOptions {
    * positions, marking the draft-selected ones as kept and the rest as candidates.
    */
   refine?: { chordIndex: number; keepKeys: Set<string> };
+  /**
+   * Interval peek: a pitch class to read the whole board from. Replaces every
+   * other highlight with the major-scale degrees above it, in their colors.
+   */
+  peekRoot?: number | null;
 }
 
 export interface Cell {
@@ -147,7 +153,8 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
   const numStrings = strings.length;
 
   const keySet = keyPitchClasses(fb.keyId);
-  const rootForIntervals = effectiveRootNote(fb);
+  const peekRoot = opts.peekRoot ?? null;
+  const rootForIntervals = peekRoot ?? effectiveRootNote(fb);
   const selectedMap = new Map<string, Fretboard['selectedNotes'][number]>();
   for (const n of fb.selectedNotes) selectedMap.set(`${n.stringIndex}:${n.fret}`, n);
 
@@ -193,7 +200,7 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
       let label: string;
       let subLabel: string | undefined;
       let intervalRole: 'root' | 'scale' | null = null;
-      if (fb.displayMode === 'intervals' && rootForIntervals !== null) {
+      if ((peekRoot !== null || fb.displayMode === 'intervals') && rootForIntervals !== null) {
         // Major-scale degree as the primary label (R, 2..7), note name small
         // underneath. Chromatic (non-scale) notes are left blank.
         const degree = MAJOR_SCALE_DEGREE[mod12(pc - rootForIntervals)];
@@ -233,15 +240,10 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
         if (colors.length > 0) chordHit = { colors, isRoot };
       }
 
-      const highlight = computeHighlight(
-        si,
-        fret,
-        pc,
-        activeKeySet,
-        chordHit,
-        selectedMap,
-        refine ? null : intervalRole,
-      );
+      const highlight =
+        peekRoot !== null
+          ? peekHighlight(peekRoot, pc, intervalRole !== null)
+          : computeHighlight(si, fret, pc, activeKeySet, chordHit, selectedMap, refine ? null : intervalRole);
 
       cells.push({ stringIndex: si, fret, pc, label, subLabel, x: noteX(fret), y, behindCapo, highlight });
     }
@@ -254,6 +256,21 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
   const stringLabels = [...tuning.labels].reverse();
 
   return { width, height, stringYs, fretXs, cells, stringLabels, numFrets: fb.numFrets, capo: fb.capo };
+}
+
+/** Plain note-map cell (low-key). */
+const PLAIN: CellHighlight = {
+  layer: null,
+  fill: 'transparent',
+  stroke: 'transparent',
+  textColor: 'var(--fb-faint-text)',
+  bold: false,
+};
+
+function peekHighlight(root: number, pc: number, isDegree: boolean): CellHighlight {
+  if (!isDegree) return PLAIN;
+  const { color, stroke } = intervalFrom(root, pc);
+  return { layer: 'interval', fill: color, stroke, textColor: pickTextColor(color), bold: true };
 }
 
 function computeHighlight(
@@ -332,5 +349,5 @@ function computeHighlight(
   }
 
   // 5. Plain note-map cell (low-key).
-  return { layer: null, fill: 'transparent', stroke: 'transparent', textColor: 'var(--fb-faint-text)', bold: false };
+  return PLAIN;
 }

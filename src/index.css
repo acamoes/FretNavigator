@@ -1564,6 +1564,9 @@ textarea:focus {
   align-items: center;
   gap: 6px;
 }
+.legend__title {
+  min-width: 15em; /* the dots stay put when the text changes */
+}
 .legend__dot {
   width: 12px;
   height: 12px;
@@ -1635,6 +1638,10 @@ textarea:focus {
 }
 .cell--interactive {
   cursor: pointer;
+  /* Holding a note is a gesture: no text selection or callout on touch. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .cell--interactive:focus {
   outline: none;

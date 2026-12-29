@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { buildFretboardModel } from './fretboardLayout';
 import { createFretboard } from '../store/factories';
+import { DEFAULT_NOTE_STYLE } from '../store/colorPresets';
+import { intervalFrom } from '../music-theory';
 
 describe('chord voicing (keep) + refine', () => {
   it('shows every position of a chord with no keep filter', () => {
@@ -36,5 +38,32 @@ describe('chord voicing (keep) + refine', () => {
 
     expect(kept).toHaveLength(1);
     expect(candidate.length).toBeGreaterThan(0);
+  });
+});
+
+describe('interval peek (hold a note)', () => {
+  const fb = createFretboard({
+    chords: [{ id: '0:maj' }],
+    keyId: '0:major',
+    rootNote: 0,
+    selectedNotes: [{ stringIndex: 0, fret: 1, style: DEFAULT_NOTE_STYLE }], // F, no degree of A
+  });
+  const A = 9;
+  const { cells } = buildFretboardModel(fb, { peekRoot: A });
+
+  it('shows only the degrees from the held note, in their colors', () => {
+    const lit = cells.filter((c) => c.highlight.layer !== null);
+    expect(new Set(lit.map((c) => c.label))).toEqual(new Set(['R', '2', '3', '4', '5', '6', '7']));
+    for (const c of lit) expect(c.highlight.fill).toBe(intervalFrom(A, c.pc).color);
+  });
+
+  it('hides pinned, chord and key colors, on every other note', () => {
+    for (const c of cells.filter((c) => c.label === '')) expect(c.highlight.layer).toBeNull();
+    expect(cells.find((c) => c.stringIndex === 0 && c.fret === 1)!.highlight.layer).toBeNull();
+  });
+
+  it('works from pitch class 0 and is off without a held note', () => {
+    expect(buildFretboardModel(fb, { peekRoot: 0 }).cells.find((c) => c.pc === 0)!.label).toBe('R');
+    expect(buildFretboardModel(fb, { peekRoot: null })).toEqual(buildFretboardModel(fb));
   });
 });

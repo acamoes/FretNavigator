@@ -88,6 +88,11 @@ altered note takes its degree's color, the tritone counting as a flat 5th. A
 note keeps the color it was painted with when the root later changes.
 _Avoid_: intervals mode (that is the live labelling of every note), degree colors
 
+**Interval peek**:
+Holding a note down to see every degree from it across the fretboard, in the
+interval brush's colors and in place of all other color, until it is released.
+_Avoid_: preview, intervals mode (that one stays on)
+
 **Eraser**:
 Unpinning a note in one go, whatever its colors. It only touches pinned notes:
 color that comes from a chord or a key stays.
