@@ -73,6 +73,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `src/store/useStore.ts` | The **Zustand store**: `boards` + all actions (board / section / fretboard / tab / note level); `persist` config with `version = SCHEMA_VERSION`; `migrate()` + `merge()` (self-heal via `normalizeSections`/`normalizeChords`); `useBoard` selector. Writes to `localStorage`. |
 | `src/store/factories.ts` | Constructors + normalizers: `createBoard/createFretboard/createTabSection/createStrummingPattern`, `clone*`, `normalizeChords/normalizeSections`, `uid`. |
 | `src/store/colorPresets.ts` | Color palettes (brush, `CHORD_PALETTE`, default note style) and `intervalBrushStyle` (what the interval brush paints). |
+| `src/store/pinnedNotes.ts` | `paintNote`: what a click with the brush does to the pinned notes (pin, add a second color, take a color off). Pure. |
 | `src/store/ioBoard.ts` | JSON export/import: one board (`downloadBoard`) or the whole library (`downloadLibrary`); `deserializeBoards` reads either shape. |
 
 ### Types
@@ -88,6 +89,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 - `src/music-theory/chordShapes.test.ts` — every shape replayed through the theory (right notes, four-fret window).
 - `src/components/chordBox.test.ts` — manual chord edits, what a box draws/prints, `inferBarre` against the catalog.
 - `src/components/tabEdits.test.ts` — tying to the next note: from the last column, toggling off, slide vs slur.
+- `src/store/pinnedNotes.test.ts` — painting pinned notes: second color, taking a color off, persistence of both.
 - `src/store/colorPresets.test.ts` — the interval brush: a color per degree, altered notes, the 2nd vs the default pin brown.
 
 ## Build / config / deploy

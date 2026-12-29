@@ -3,7 +3,7 @@
  * interactive component and the read-only report view.
  */
 
-import { Fretboard } from '../types';
+import { Fretboard, NoteStyle } from '../types';
 import {
   chordToneRoles,
   getTuning,
@@ -55,6 +55,10 @@ export interface CellHighlight {
   bold: boolean;
   /** For the chord layer: one color per chord containing this note (pie wedges if >1). */
   segments?: string[];
+  /** For the manual layer: a two-color note's halves, [left, right]. */
+  halves?: { fill: string; stroke: string; strokeDasharray?: string }[];
+  /** Halo behind the label, when no one text color contrasts with both halves. */
+  textHalo?: string;
   /** For the chord layer: this note is the root of at least one of its chords. */
   chordRoot?: boolean;
   /** During "select notes to keep": 'kept' = selected, 'candidate' = will be removed. */
@@ -264,14 +268,19 @@ function computeHighlight(
   // 1. Manual selection wins.
   const sel = selectedMap.get(`${stringIndex}:${fret}`);
   if (sel) {
-    return {
-      layer: 'manual',
-      fill: sel.style.fill,
-      stroke: sel.style.stroke,
-      strokeDasharray: sel.style.strokeStyle === 'dashed' ? '4 3' : undefined,
-      textColor: pickTextColor(sel.style.fill),
-      bold: true,
-    };
+    const paint = (s: NoteStyle) => ({
+      fill: s.fill,
+      stroke: s.stroke,
+      strokeDasharray: s.strokeStyle === 'dashed' ? '4 3' : undefined,
+    });
+    const textColor = pickTextColor(sel.style.fill);
+    const base: CellHighlight = { layer: 'manual', ...paint(sel.style), textColor, bold: true };
+    if (!sel.style2) return base;
+    const halves = [paint(sel.style), paint(sel.style2)];
+    // One light half, one dark: dark text on a white halo reads on both.
+    return pickTextColor(sel.style2.fill) === textColor
+      ? { ...base, halves }
+      : { ...base, halves, textColor: '#12151c', textHalo: '#ffffff' };
   }
 
   // 2. Chord progression tone (one color per chord; pie split when shared).

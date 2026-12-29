@@ -26,6 +26,11 @@ function piePaths(cx: number, cy: number, r: number, colors: string[]) {
   });
 }
 
+/** Text props that outline a label in `color`, drawn behind its glyphs. */
+function halo(color: string | undefined, width = 3) {
+  return color ? { stroke: color, strokeWidth: width, strokeLinejoin: 'round' as const, paintOrder: 'stroke' } : {};
+}
+
 /**
  * Renders a fretboard as SVG. When `onCellClick` is provided the note cells
  * are interactive; otherwise it renders as a static (report/print) diagram.
@@ -173,6 +178,22 @@ export function FretboardDiagram({ fretboard, onCellClick, focusedChordIndex, re
                   strokeWidth={h.chordRoot ? 2.5 : 1}
                 />
               </g>
+            ) : h.halves ? (
+              // Pinned in two colors. The arcs are left open: the fill closes
+              // itself, and the outline stays off the line between the halves.
+              <g className="cell__dot">
+                {h.halves.map((half, i) => (
+                  <path
+                    key={i}
+                    className="cell__half"
+                    d={`M ${cell.x} ${cell.y - GEOM.noteRadius} a ${GEOM.noteRadius} ${GEOM.noteRadius} 0 0 ${i} 0 ${GEOM.noteRadius * 2}`}
+                    fill={half.fill}
+                    stroke={half.stroke}
+                    strokeWidth={2.5}
+                    strokeDasharray={half.strokeDasharray}
+                  />
+                ))}
+              </g>
             ) : (
               <circle
                 cx={cell.x}
@@ -194,6 +215,7 @@ export function FretboardDiagram({ fretboard, onCellClick, focusedChordIndex, re
                   className="cell__label"
                   fill={isPlain ? undefined : h.textColor}
                   style={{ fontWeight: h.bold ? 700 : 400 }}
+                  {...halo(h.textHalo)}
                 >
                   {cell.label}
                 </text>
@@ -203,6 +225,7 @@ export function FretboardDiagram({ fretboard, onCellClick, focusedChordIndex, re
                   textAnchor="middle"
                   className="cell__sublabel"
                   fill={isPlain ? undefined : h.textColor}
+                  {...halo(h.textHalo, 1.5)}
                 >
                   {cell.subLabel}
                 </text>
@@ -215,6 +238,7 @@ export function FretboardDiagram({ fretboard, onCellClick, focusedChordIndex, re
                 className="cell__label"
                 fill={isPlain ? undefined : h.textColor}
                 style={{ fontWeight: h.bold ? 700 : 400 }}
+                {...halo(h.textHalo)}
               >
                 {cell.label}
               </text>

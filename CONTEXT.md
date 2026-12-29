@@ -72,7 +72,8 @@ _Avoid_: glissando, slur (that is the hammer-on / pull-off arc)
 ### Fretboards
 
 **Pinned note**:
-A note marked by hand on a fretboard, painted with its own fill and outline.
+A note marked by hand on a fretboard, painted in one or two colors, each with its
+own fill and outline.
 _Avoid_: selected note (code only), dot
 
 **Root**:

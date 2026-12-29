@@ -15,10 +15,6 @@ interface Props {
   total: number;
 }
 
-function sameStyle(a: NoteStyle, b: NoteStyle): boolean {
-  return a.fill === b.fill && a.stroke === b.stroke && a.strokeStyle === b.strokeStyle;
-}
-
 /** One interactive fretboard within a board (header + controls + diagram). */
 export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
   const [brush, setBrush] = useState<NoteStyle>(DEFAULT_NOTE_STYLE);
@@ -34,8 +30,7 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
   const deleteFretboard = useStore((s) => s.deleteFretboard);
   const duplicateFretboard = useStore((s) => s.duplicateFretboard);
   const moveFretboard = useStore((s) => s.moveFretboard);
-  const toggleNote = useStore((s) => s.toggleNote);
-  const setNoteStyle = useStore((s) => s.setNoteStyle);
+  const paintNote = useStore((s) => s.paintNote);
   const clearSelectedNotes = useStore((s) => s.clearSelectedNotes);
 
   const brushRoot = effectiveRootNote(fb);
@@ -109,14 +104,7 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
       style = intervalBrushStyle(brushRoot ?? pc, pc, brush);
     }
 
-    const existing = fb.selectedNotes.find((n) => n.stringIndex === stringIndex && n.fret === fret);
-    if (existing && !sameStyle(existing.style, style)) {
-      // Recolor with the current brush instead of toggling off.
-      setNoteStyle(board.id, fb.id, stringIndex, fret, style);
-    } else {
-      // Add if empty, or remove if it already matches the brush.
-      toggleNote(board.id, fb.id, stringIndex, fret, style);
-    }
+    paintNote(board.id, fb.id, stringIndex, fret, style);
   };
 
   return (

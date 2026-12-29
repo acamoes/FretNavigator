@@ -23,6 +23,8 @@ export interface FretPosition {
 /** A manually pinned note at a physical board position. */
 export interface SelectedNote extends FretPosition {
   style: NoteStyle;
+  /** Second color, if any: the note is drawn split in half (`style` on the left). */
+  style2?: NoteStyle;
 }
 
 /** A chord in the progression, optionally narrowed to a specific voicing. */

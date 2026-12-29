@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { Board, ChordsSection, Fretboard, NoteStyle, SCHEMA_VERSION, SelectedNote, TabSection } from '../types';
+import { Board, ChordsSection, Fretboard, NoteStyle, SCHEMA_VERSION, TabSection } from '../types';
 import {
   cloneBoard,
   cloneSection,
@@ -12,6 +12,7 @@ import {
   normalizeSections,
   uid,
 } from './factories';
+import { paintNote } from './pinnedNotes';
 
 interface StoreState {
   boards: Board[];
@@ -41,8 +42,8 @@ interface StoreState {
   moveFretboard: (boardId: string, fretboardId: string, direction: -1 | 1) => void;
 
   // Note-level actions
-  toggleNote: (boardId: string, fretboardId: string, stringIndex: number, fret: number, style: NoteStyle) => void;
-  setNoteStyle: (boardId: string, fretboardId: string, stringIndex: number, fret: number, style: NoteStyle) => void;
+  /** Click a position with the brush: adds or takes off a color (see `paintNote`). */
+  paintNote: (boardId: string, fretboardId: string, stringIndex: number, fret: number, brush: NoteStyle) => void;
   clearSelectedNotes: (boardId: string, fretboardId: string) => void;
 }
 
@@ -185,27 +186,12 @@ export const useStore = create<StoreState>()(
           }),
         })),
 
-      toggleNote: (boardId, fretboardId, stringIndex, fret, style) =>
-        set((s) => ({
-          boards: mapBoard(s.boards, boardId, (b) =>
-            mapFretboard(b, fretboardId, (fb) => {
-              const exists = fb.selectedNotes.some((n) => n.stringIndex === stringIndex && n.fret === fret);
-              const selectedNotes: SelectedNote[] = exists
-                ? fb.selectedNotes.filter((n) => !(n.stringIndex === stringIndex && n.fret === fret))
-                : [...fb.selectedNotes, { stringIndex, fret, style: { ...style } }];
-              return { ...fb, selectedNotes };
-            }),
-          ),
-        })),
-
-      setNoteStyle: (boardId, fretboardId, stringIndex, fret, style) =>
+      paintNote: (boardId, fretboardId, stringIndex, fret, brush) =>
         set((s) => ({
           boards: mapBoard(s.boards, boardId, (b) =>
             mapFretboard(b, fretboardId, (fb) => ({
               ...fb,
-              selectedNotes: fb.selectedNotes.map((n) =>
-                n.stringIndex === stringIndex && n.fret === fret ? { ...n, style: { ...style } } : n,
-              ),
+              selectedNotes: paintNote(fb.selectedNotes, stringIndex, fret, brush),
             })),
           ),
         })),

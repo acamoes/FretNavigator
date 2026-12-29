@@ -616,3 +616,26 @@ boundary between the two notes, which is how printed tab writes it.
 
 **Consequences.** A slide into a note from nowhere (`/5`) or out of one into
 nothing (`5\`) isn't expressible yet — left in `todo.md` with bends.
+
+## 23. Two-color pinned notes (supersedes #21's "repaint by clicking")
+**2026-12-29 · Accepted**
+
+**Context.** Clicking a pinned note with another color recolored it. A note that
+plays two roles (in two shapes, say) should be able to show both.
+
+**Decision.** `SelectedNote.style2?: NoteStyle`. Clicking with another color adds
+it, and the note is drawn split in half; clicking with a color the note already
+has takes that color off, and taking off the last one unpins the note. The rules
+are in `paintNote` (`store/pinnedNotes.ts`, pure and tested).
+
+- *Two colors at most.* A third replaces the second; the first stays.
+- *A color is its fill.* Same fill with another outline or dash updates that
+  color's outline, rather than giving two identical halves.
+- *Label contrast.* When one half needs light text and the other dark, the label
+  is dark with a white halo (`textHalo`), so both colors keep their full half.
+- *No `SCHEMA_VERSION` bump* — an optional field, as in #19 and #20.
+  `cloneFretboard` deep-copies it.
+
+**Consequences.** Recoloring takes two clicks: add the new color, then click with
+the old one to remove it. That includes interval-painted notes after a root
+change. An app version without `style2` shows only the first color.

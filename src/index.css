@@ -1632,6 +1632,9 @@ textarea:focus {
   stroke: var(--brown);
   stroke-width: 2.5;
 }
+.cell--interactive:focus-visible .cell__half {
+  stroke: var(--brown);
+}
 .cell--interactive.cell--plain:hover .cell__dot {
   fill: var(--white);
   stroke: var(--brown);

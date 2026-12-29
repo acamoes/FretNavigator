@@ -214,7 +214,11 @@ export function cloneFretboard(fb: Fretboard, label?: string): Fretboard {
     id: uid('fb'),
     label: label ?? `${fb.label} (copy)`,
     chords: normalizeChords(fb.chords),
-    selectedNotes: fb.selectedNotes.map((n) => ({ ...n, style: { ...n.style } })),
+    selectedNotes: fb.selectedNotes.map((n) => ({
+      ...n,
+      style: { ...n.style },
+      ...(n.style2 && { style2: { ...n.style2 } }),
+    })),
   };
 }
 
