@@ -15,7 +15,7 @@ Built with **React + TypeScript + Vite**, Zustand for state, and a pure, testabl
 
 - **Boards → Fretboards hierarchy.** A board (e.g. _"Jungle – Tash Sultana"_) holds any number of independent fretboards (e.g. _Chords_, _Solo – Verse_, _Solo – Chorus_). Create, rename, duplicate, delete, reorder.
 - **Configurable fretboards:** tuning — 16 six-string tunings grouped by family: Standard (E, Eb, D, C#, C, B), Drop (D, C#, C, B), Open (G, D, E, A, C) and DADGAD, fret count (5–24), capo.
-- **Notes / Intervals toggle.** In intervals mode the chosen root shows **R** and the major-scale degrees show **2–7**; non-scale notes are left blank. The root comes from the Root selector _or_ simply the first note you pin on the fretboard.
+- **Notes / Intervals toggle.** In intervals mode the chosen root shows **R** and the key's other notes show their degree from it (**2, b3, 4…**); notes outside the key are left blank. The key is the fretboard's own or, if off, the song's; with neither, it's the major scale. The root comes from the Root selector _or_ simply the first note you pin on the fretboard.
 - **Key selector.** Highlights all notes of a key (major, the modes, harmonic/melodic minor, pentatonics, blues) in a neutral base color.
 - **Song key + degree table.** Set the key at the top of a board to get its correctly spelled notes (Eb major reads _Eb F G Ab Bb C D_, never _D#…_) and the chord on every degree — roman numeral, quality, triad, seventh and function (_V · Major · G · G7 · Dominant_). One click applies the key to every fretboard.
 - **Chord diagrams for the key.** Beside the degree table, a songbook chord box for each degree — open shapes where they exist, otherwise the lowest barre position (standard tuning).
@@ -23,7 +23,7 @@ Built with **React + TypeScript + Vite**, Zustand for state, and a pure, testabl
 - **Chord progressions.** Add several chords to one fretboard, each in its own color. All show at once; notes shared by multiple chords are **split into colored wedges** (common tones), and each chord's root is emphasized. Click a chip to **isolate** one chord.
 - **Chord voicings.** Focus a chord and _"Select notes to keep"_ → click the exact positions of a shape, then **Remove Unselected Notes** to narrow that chord to your voicing.
 - **Manual note pinning** with a color brush: preset fills + independent **outline** presets + free color pickers + dashed outline. Click a pinned note with another color to **split it in two colors**; click with a color it already has to take that color off. Clear a note with the **Eraser**, a right-click, or <kbd>Delete</kbd> on the focused note.
-- **Interval peek.** Hold any note to see its 2nd, 3rd, 4th… across the fretboard, one color per degree; release and everything is back as it was. The legend under the fretboard names each color and, while you hold, each note.
+- **Interval peek.** Hold any note to see the key's notes counted from it (2nd, 3rd, 4th…) across the fretboard, one color per degree; release and everything is back as it was. The legend under the fretboard names each color and, while you hold, each note, and says whether the held note is major or minor in the key (_Intervals from F · Major · in D Natural Minor_).
 - **Audio mode.** Press **Audio** and click a note to hear it on a real recorded guitar — steel-string acoustic, nylon-string classical or clean electric. Strings ring together like on the instrument, and dragging across them strums. It follows the tuning and the capo, and changes nothing on the fretboard. Sounds are only downloaded when first used.
 - **Report view.** A clean, consolidated, print-ready page of every fretboard — print to PDF via the browser.
 - **Local persistence** in `localStorage` (versioned schema with automatic migrations), **per-board JSON export/import**, and **Export all** — every board in one file, for a backup or to move to another browser. Import takes either file.
@@ -133,6 +133,7 @@ src/
 │   ├── intervals.ts       # interval labels + color convention
 │   ├── scales.ts          # scale/key formulas
 │   ├── chords.ts          # chord formulas, tone roles, display names
+│   ├── degrees.ts         # a key's notes as degrees from any root
 │   └── fretboard.ts       # tunings + (string, fret) → pitch
 ├── store/
 │   ├── useStore.ts        # Zustand store + persist + schema migrations
@@ -157,7 +158,7 @@ For each fret position the app computes a single highlight by priority:
 1. **Manual** pinned note (your brush color/outline) — always wins.
 2. **Chord** progression tone — one color per chord; a wedge-split circle when a note belongs to several chords.
 3. **Key** membership — neutral base color.
-4. **Interval** degree (intervals mode) — root + major-scale tones.
+4. **Interval** degree (intervals mode) — root + the key's other notes (major scale without a key).
 5. Otherwise a low-key note-map cell.
 
 ## Out of scope (v1)

@@ -3,8 +3,9 @@
  * convention (used by the interval brush and the interval legend).
  *
  * Every interval takes the color of its degree, so altered notes (b3, b7…)
- * look like the degree they alter. The tritone counts as b5 and the
- * augmented 5th as b6 — the more common spellings.
+ * look like the degree they alter. On its own, the tritone counts as b5 and the
+ * augmented 5th as b6 — the more common spellings; a key can say otherwise
+ * (see degrees.ts).
  *
  *   semitones  label  degree  color
  *   0          R      root    red
@@ -41,6 +42,9 @@ const FOURTH = { color: '#4fa093', stroke: '#1c463f' }; // teal
 const FIFTH = { color: '#4c7a99', stroke: '#1e3546' }; // dusty blue
 const SIXTH = { color: '#c77a3e', stroke: '#6b3c16' }; // burnt orange
 const SEVENTH = { color: '#8a6aa0', stroke: '#3c2b49' }; // violet
+
+/** Root to 7th: the color of each degree, altered or not. */
+export const DEGREE_COLORS = [ROOT, SECOND, THIRD, FOURTH, FIFTH, SIXTH, SEVENTH];
 
 export const INTERVALS: IntervalInfo[] = [
   { semitones: 0, label: 'R', name: 'Root', category: 'root', ...ROOT },

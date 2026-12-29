@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { buildFretboardModel, effectiveRootNote, strumPath } from './fretboardLayout';
 import { createFretboard } from '../store/factories';
 import { DEFAULT_NOTE_STYLE } from '../store/colorPresets';
-import { intervalFrom } from '../music-theory';
+import { DEGREE_COLORS } from '../music-theory';
 
 describe('chord voicing (keep) + refine', () => {
   it('shows every position of a chord with no keep filter', () => {
@@ -46,20 +46,23 @@ describe('interval peek (hold a note)', () => {
     chords: [{ id: '0:maj' }],
     keyId: '0:major',
     rootNote: 0,
-    selectedNotes: [{ stringIndex: 0, fret: 1, style: DEFAULT_NOTE_STYLE }], // F, no degree of A
+    selectedNotes: [{ stringIndex: 0, fret: 2, style: DEFAULT_NOTE_STYLE }], // F#, not in C major
   });
   const A = 9;
   const { cells } = buildFretboardModel(fb, { peekRoot: A });
 
-  it('shows only the degrees from the held note, in their colors', () => {
+  it('shows only the key\'s notes, as degrees from the held note in their colors', () => {
     const lit = cells.filter((c) => c.highlight.layer !== null);
-    expect(new Set(lit.map((c) => c.label))).toEqual(new Set(['R', '2', '3', '4', '5', '6', '7']));
-    for (const c of lit) expect(c.highlight.fill).toBe(intervalFrom(A, c.pc).color);
+    expect(new Set(lit.map((c) => c.label))).toEqual(new Set(['R', '2', 'b3', '4', '5', 'b6', 'b7']));
+    for (const c of lit) {
+      const number = c.label === 'R' ? 1 : Number(c.label.slice(-1));
+      expect(c.highlight.fill).toBe(DEGREE_COLORS[number - 1].color);
+    }
   });
 
   it('hides pinned, chord and key colors, on every other note', () => {
     for (const c of cells.filter((c) => c.label === '')) expect(c.highlight.layer).toBeNull();
-    expect(cells.find((c) => c.stringIndex === 0 && c.fret === 1)!.highlight.layer).toBeNull();
+    expect(cells.find((c) => c.stringIndex === 0 && c.fret === 2)!.highlight.layer).toBeNull();
   });
 
   it('works from pitch class 0 and is off without a held note', () => {
@@ -116,5 +119,23 @@ describe('strumming', () => {
     const capo = buildFretboardModel(createFretboard({ capo: 4 }));
     expect(strumPath(capo, at(0, 2), at(5, 2), null).hits).toEqual([]);
     expect(strumPath(capo, at(0, 0), at(5, 0), null).hits).toHaveLength(6);
+  });
+});
+
+describe('the key intervals are read in', () => {
+  const labels = (fb: Parameters<typeof createFretboard>[0], songKeyId?: string) => {
+    const { cells } = buildFretboardModel(createFretboard({ displayMode: 'intervals', rootNote: 2, ...fb }), {
+      songKeyId,
+    });
+    return [...new Set(cells.map((c) => c.label))].filter(Boolean).sort();
+  };
+  const MINOR = ['2', '4', '5', 'R', 'b3', 'b6', 'b7'];
+  const MAJOR = ['2', '3', '4', '5', '6', '7', 'R'];
+
+  it('Intervals mode follows the fretboard\'s key, then the song\'s, then the major scale', () => {
+    expect(labels({ keyId: '2:minor' })).toEqual(MINOR);
+    expect(labels({ keyId: null }, '2:minor')).toEqual(MINOR);
+    expect(labels({ keyId: '2:major' }, '2:minor')).toEqual(MAJOR);
+    expect(labels({ keyId: null })).toEqual(MAJOR);
   });
 });

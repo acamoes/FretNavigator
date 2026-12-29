@@ -1,5 +1,5 @@
 import { NoteStyle } from '../types';
-import { INTERVALS, intervalFrom } from '../music-theory';
+import { degreesFrom, INTERVALS, intervalFrom } from '../music-theory';
 
 export interface ColorPreset {
   name: string;
@@ -68,11 +68,13 @@ export const DEFAULT_NOTE_STYLE: NoteStyle = {
 
 /**
  * What the interval brush paints at pitch class `pc` when the root is `root`:
- * the interval's fill and outline, keeping the brush's dashed/solid choice.
+ * the interval's fill and outline, keeping the brush's dashed/solid choice. The
+ * key only decides what degree its own notes are (a tritone can be a #4).
  * Computed once, at the click — the pinned note doesn't follow later root changes.
  */
-export function intervalBrushStyle(root: number, pc: number, brush: NoteStyle): NoteStyle {
-  const { color, stroke } = intervalFrom(root, pc);
+export function intervalBrushStyle(root: number, pc: number, brush: NoteStyle, keyId: string | null = null): NoteStyle {
+  const inKey = degreesFrom(root, keyId).degrees.find((d) => d.pc === pc);
+  const { color, stroke } = inKey ?? intervalFrom(root, pc);
   return { fill: color, stroke, strokeStyle: brush.strokeStyle };
 }
 

@@ -6,10 +6,10 @@
 import { Fretboard, NoteStyle } from '../types';
 import {
   chordToneRoles,
+  Degree,
+  degreesFrom,
   getTuning,
-  intervalFrom,
   keyPitchClasses,
-  mod12,
   noteName,
   parseChordId,
   pitchAt,
@@ -17,21 +17,6 @@ import {
   soundingFret,
 } from '../music-theory';
 import { chordColor } from '../store/colorPresets';
-
-/**
- * Major-scale degree for a given number of semitones above the root.
- * Root = "R"; the diatonic degrees are plain numbers; every other (chromatic)
- * semitone has no degree and is left blank in intervals mode.
- */
-const MAJOR_SCALE_DEGREE: Record<number, string> = {
-  0: 'R',
-  2: '2',
-  4: '3',
-  5: '4',
-  7: '5',
-  9: '6',
-  11: '7',
-};
 
 export const GEOM = {
   marginLeft: 58, // room for open-string notes + string labels
@@ -79,9 +64,11 @@ export interface BuildOptions {
   refine?: { chordIndex: number; keepKeys: Set<string> };
   /**
    * Interval peek: a pitch class to read the whole board from. Replaces every
-   * other highlight with the major-scale degrees above it, in their colors.
+   * other highlight with the key's notes as degrees from it, in their colors.
    */
   peekRoot?: number | null;
+  /** The song's key: what intervals are read in when the fretboard has no key. */
+  songKeyId?: string;
 }
 
 export interface Cell {
@@ -130,6 +117,11 @@ function pickTextColor(bg: string): string {
   return lum > 0.6 ? '#12151c' : '#ffffff';
 }
 
+/** The key a fretboard's intervals are read in: its own or, without one, the song's. */
+export function intervalKeyId(fb: Fretboard, songKeyId: string | undefined): string | null {
+  return fb.keyId ?? songKeyId ?? null;
+}
+
 /** The note heard at a position of a fretboard, in its tuning and with its capo. */
 export function pitchClassAt(fb: Fretboard, stringIndex: number, fret: number): PitchClass {
   const tuning = getTuning(fb.tuningId) ?? getTuning('standard')!;
@@ -160,7 +152,13 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
 
   const keySet = keyPitchClasses(fb.keyId);
   const peekRoot = opts.peekRoot ?? null;
-  const rootForIntervals = peekRoot ?? effectiveRootNote(fb);
+  const intervalRoot = peekRoot ?? (fb.displayMode === 'intervals' ? effectiveRootNote(fb) : null);
+  const degrees =
+    intervalRoot === null
+      ? null
+      : new Map(
+          degreesFrom(intervalRoot, intervalKeyId(fb, opts.songKeyId), fb.preferFlats).degrees.map((d) => [d.pc, d]),
+        );
   const selectedMap = new Map<string, Fretboard['selectedNotes'][number]>();
   for (const n of fb.selectedNotes) selectedMap.set(`${n.stringIndex}:${n.fret}`, n);
 
@@ -206,14 +204,14 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
       let label: string;
       let subLabel: string | undefined;
       let intervalRole: 'root' | 'scale' | null = null;
-      if ((peekRoot !== null || fb.displayMode === 'intervals') && rootForIntervals !== null) {
-        // Major-scale degree as the primary label (R, 2..7), note name small
-        // underneath. Chromatic (non-scale) notes are left blank.
-        const degree = MAJOR_SCALE_DEGREE[mod12(pc - rootForIntervals)];
+      const degree = degrees?.get(pc);
+      if (degrees) {
+        // Degree in the key (or the major scale) as the primary label, note name
+        // small underneath. Notes outside it are left blank.
         if (degree) {
-          label = degree;
-          subLabel = name;
-          intervalRole = degree === 'R' ? 'root' : 'scale';
+          label = degree.label;
+          subLabel = peekRoot !== null ? degree.note : name;
+          intervalRole = pc === intervalRoot ? 'root' : 'scale';
         } else {
           label = '';
         }
@@ -248,7 +246,7 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
 
       const highlight =
         peekRoot !== null
-          ? peekHighlight(peekRoot, pc, intervalRole !== null)
+          ? peekHighlight(degree)
           : computeHighlight(si, fret, pc, activeKeySet, chordHit, selectedMap, refine ? null : intervalRole);
 
       cells.push({ stringIndex: si, fret, pc, label, subLabel, x: noteX(fret), y, behindCapo, highlight });
@@ -316,9 +314,9 @@ const PLAIN: CellHighlight = {
   bold: false,
 };
 
-function peekHighlight(root: number, pc: number, isDegree: boolean): CellHighlight {
-  if (!isDegree) return PLAIN;
-  const { color, stroke } = intervalFrom(root, pc);
+function peekHighlight(degree: Degree | undefined): CellHighlight {
+  if (!degree) return PLAIN;
+  const { color, stroke } = degree;
   return { layer: 'interval', fill: color, stroke, textColor: pickTextColor(color), bold: true };
 }
 
@@ -389,7 +387,7 @@ function computeHighlight(
     };
   }
 
-  // 4. Interval mode: root and major-scale degrees get a readable chip.
+  // 4. Interval mode: the root and the key's other degrees get a readable chip.
   if (intervalRole === 'root') {
     return { layer: 'interval', fill: '#53413c', stroke: '#2f231f', textColor: '#ffffff', bold: true };
   }

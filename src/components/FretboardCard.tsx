@@ -13,7 +13,7 @@ import {
   soundingFret,
 } from '../music-theory';
 import { AudioHint } from './AudioHint';
-import { effectiveRootNote, pitchClassAt } from './fretboardLayout';
+import { effectiveRootNote, intervalKeyId, pitchClassAt } from './fretboardLayout';
 import { FretboardControls } from './FretboardControls';
 import { FretboardDiagram } from './FretboardDiagram';
 import { IntervalLegend } from './IntervalLegend';
@@ -57,6 +57,7 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
   const clearSelectedNotes = useStore((s) => s.clearSelectedNotes);
 
   const brushRoot = effectiveRootNote(fb);
+  const keyForIntervals = intervalKeyId(fb, board.keyId);
   const focusedChord = focusedChordIndex !== null ? fb.chords[focusedChordIndex] : undefined;
   const refining = refiningChordIndex !== null;
 
@@ -143,7 +144,7 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
     let style = brush;
     if (byInterval) {
       const pc = pitchClassAt(fb, stringIndex, fret);
-      style = intervalBrushStyle(brushRoot ?? pc, pc, brush);
+      style = intervalBrushStyle(brushRoot ?? pc, pc, brush, keyForIntervals);
     }
 
     paintNote(board.id, fb.id, stringIndex, fret, style);
@@ -264,6 +265,7 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
             onCellErase={handleCellErase}
             peek={peek}
             onPlay={playing ? handlePlay : undefined}
+            songKeyId={board.keyId}
             focusedChordIndex={focusedChordIndex}
             refine={refining ? { chordIndex: refiningChordIndex!, keepKeys: new Set(keepDraft) } : undefined}
           />
@@ -274,7 +276,7 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
         {playing ? (
           <AudioHint status={sound.status} onRetry={sound.retry} />
         ) : (
-          <IntervalLegend root={peek.peekRoot} preferFlats={fb.preferFlats} />
+          <IntervalLegend root={peek.peekRoot} keyId={keyForIntervals} preferFlats={fb.preferFlats} />
         )}
       </div>
 

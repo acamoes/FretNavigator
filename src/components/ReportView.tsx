@@ -107,7 +107,7 @@ export function ReportView({ boardId, onBack }: Props) {
                 <span className="report__fb-config">{describe(section)}</span>
               </div>
               <div className="report__fb-diagram">
-                <FretboardDiagram fretboard={section} />
+                <FretboardDiagram fretboard={section} songKeyId={board.keyId} />
               </div>
               {section.chords.length > 0 && (
                 <div className="progression progression--report">

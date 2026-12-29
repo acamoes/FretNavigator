@@ -91,13 +91,16 @@ _Avoid_: tonic (that belongs to a key)
 **Interval brush**:
 Painting pinned notes by their interval from the root, one color per degree
 (root red, 2nd brown, 3rd green, 4th teal, 5th blue, 6th orange, 7th purple); an
-altered note takes its degree's color, the tritone counting as a flat 5th. A
-note keeps the color it was painted with when the root later changes.
+altered note takes its degree's color. The tritone counts as a flat 5th unless the
+key makes it a sharp 4th. A note keeps the color it was painted with when the root
+later changes.
 _Avoid_: intervals mode (that is the live labelling of every note), degree colors
 
 **Interval peek**:
-Holding a note down to see every degree from it across the fretboard, in the
-interval brush's colors and in place of all other color, until it is released.
+Holding a note down to see the key's notes as degrees from it across the
+fretboard, in the interval brush's colors and in place of all other color, until it
+is released. The key is the fretboard's or else the song's; without either, the
+degrees are the major scale's.
 _Avoid_: preview, intervals mode (that one stays on)
 
 **Eraser**:

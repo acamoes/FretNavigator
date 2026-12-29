@@ -17,6 +17,8 @@ interface Props {
    * Returns whether the note sounds. `force` is 0..1, `delay` in seconds.
    */
   onPlay?: (stringIndex: number, fret: number, force: number, delay: number) => boolean;
+  /** The song's key, for reading intervals on a fretboard without its own. */
+  songKeyId?: string;
   /** Isolate one chord of the progression (dim the rest). Report passes none. */
   focusedChordIndex?: number | null;
   /** "Select notes to keep" mode for one chord. */
@@ -65,10 +67,11 @@ export function FretboardDiagram({
   onCellErase,
   peek,
   onPlay,
+  songKeyId,
   focusedChordIndex,
   refine,
 }: Props) {
-  const model = buildFretboardModel(fretboard, { focusedChordIndex, refine, peekRoot: peek?.peekRoot });
+  const model = buildFretboardModel(fretboard, { focusedChordIndex, refine, songKeyId, peekRoot: peek?.peekRoot });
   const interactive = !!onCellClick;
   const svgRef = useRef<SVGSVGElement>(null);
   const play = (cell: Cell, force: number, delay: number) => {

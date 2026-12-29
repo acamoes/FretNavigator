@@ -753,3 +753,30 @@ all four, since every 7-note key has a degree that is neither major nor minor.
 **Consequences.** The table and diagram sizes are tied: changing the table's row height
 or font means changing that `max-width`. The report has the column too, so its diagrams
 are a little smaller; they shrink to stay beside the table instead of dropping below it.
+
+## 29. Intervals follow the key (supersedes #25's "major-scale degrees only", amends #21)
+**2026-12-29 · Accepted**
+
+**Context.** The interval peek and Intervals mode always counted the major scale from
+the root. Holding D in D minor lit F# and B, notes the song doesn't have.
+
+**Decision.** Both now show **the notes of the key, counted from the root**: in D
+natural minor, F gives R 2 3 4 5 6 7 and D gives R 2 b3 4 5 b6 b7. The rule lives in one
+pure function, `degreesFrom` (`music-theory/degrees.ts`).
+
+- *Not "the root's own major or minor scale".* From E in D minor that would light F#.
+- *Which key:* the fretboard's own, else the song's (`intervalKeyId`), else the major
+  scale as before. The report passes the song key too, so it matches the editor.
+- *Major or minor* is said in the legend, in the key table's Quality words (#28), since
+  it's the same triad. Pentatonics and blues have no triads there: their third decides,
+  and with no third, or both, nothing is said.
+- *A root outside the key* is shown with the key's notes around it, and the legend says
+  it's not in the key. Refusing to peek would look broken.
+- *The key names the tritone and the augmented 5th.* In a 7-note key every note is its
+  own degree, so Bb–E in D minor is #4 in the 4th's teal, while E–Bb is b5 in the 5th's
+  blue. The interval brush follows, amending #21's "the tritone counts as b5", which
+  still holds without a key, outside it, and in keys without seven notes.
+
+**Consequences.** Boards in Intervals mode with a non-major key look different from
+before, with no data change. Notes already painted by interval keep their color (#21).
+Unusual scales give unusual names (a b4 in harmonic minor): that is their spelling.

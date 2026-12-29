@@ -57,7 +57,7 @@ digraph FretNavigator {
     node [fillcolor="#f1f7ef"];
     fl [label="fretboardLayout.ts\nbuildFretboardModel()\n(pure geometry + highlights)"];
     cb [label="chordBox.ts\nwhat a chord box draws\n+ manual chord edits"];
-    mt [label="music-theory/\nnotes · intervals · scales · chords\nharmony · chordShapes · fretboard"];
+    mt [label="music-theory/\nnotes · intervals · scales · chords\nharmony · degrees · chordShapes · fretboard"];
   }
 
   // ---------------- State + persistence ----------------

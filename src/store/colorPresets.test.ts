@@ -30,4 +30,12 @@ describe('interval brush', () => {
     const dashed = intervalBrushStyle(A, 4, { ...DEFAULT_NOTE_STYLE, strokeStyle: 'dashed' });
     expect(dashed).toEqual({ fill: INTERVALS[7].color, stroke: INTERVALS[7].stroke, strokeStyle: 'dashed' });
   });
+
+  it('paints the tritone as a 4th when the key makes it one', () => {
+    const [D, Bb, E] = [2, 10, 4];
+    const at = (root: number, pc: number) => intervalBrushStyle(root, pc, DEFAULT_NOTE_STYLE, `${D}:minor`).fill;
+    expect(at(Bb, E)).toBe(fill(A + 5)); // #4, like a perfect 4th
+    expect(at(E, Bb)).toBe(fill(A + 7)); // b5, like a perfect 5th
+    expect(at(D, 6)).toBe(fill(A + 4)); // F#, not in the key: still a 3rd
+  });
 });
