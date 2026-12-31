@@ -5,6 +5,8 @@ import {
   ChordsSection,
   CustomFingering,
   Fretboard,
+  Progression,
+  ProgressionBar,
   Section,
   StrummingPattern,
   TAB_MUTE,
@@ -12,7 +14,7 @@ import {
   TabColumn,
   TabSection,
 } from '../types';
-import { CHORD_WINDOW, getTuning, MAX_BASE_FRET } from '../music-theory';
+import { CHORD_WINDOW, DEFAULT_TARGET, getTuning, isTargetId, MAX_BARS, MAX_BASE_FRET } from '../music-theory';
 
 /** A blank one-bar strumming pattern: 8 rest slots (1 & 2 & 3 & 4 &). */
 export function createStrummingPattern(): StrummingPattern {
@@ -21,6 +23,29 @@ export function createStrummingPattern(): StrummingPattern {
 
 function cloneStrumming(p: StrummingPattern | undefined): StrummingPattern | undefined {
   return p ? { slots: p.slots.map((s) => ({ ...s })) } : undefined;
+}
+
+/**
+ * Coerce a persisted/imported progression: bars on real degrees, known targets.
+ * Also deep-copies a clean one. Undefined when there is none.
+ */
+export function normalizeProgression(raw: unknown): Progression | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const p = raw as { bars?: unknown; target?: unknown };
+  if (!Array.isArray(p.bars)) return undefined;
+  const bars = p.bars.flatMap((b): ProgressionBar[] => {
+    const bar = (b ?? {}) as { degree?: unknown; seventh?: unknown; target?: unknown };
+    const degree = bar.degree as number;
+    if (!Number.isInteger(degree) || degree < 1 || degree > 7) return [];
+    return [
+      {
+        degree,
+        seventh: bar.seventh === true ? true : undefined,
+        target: isTargetId(bar.target) ? bar.target : undefined,
+      },
+    ];
+  });
+  return { bars: bars.slice(0, MAX_BARS), target: isTargetId(p.target) ? p.target : DEFAULT_TARGET };
 }
 
 /** Accept legacy string[] or ChordEntry[] and return a clean ChordEntry[]. */
@@ -273,6 +298,7 @@ export function cloneBoard(board: Board, name?: string): Board {
     name: name ?? `${board.name} (copy)`,
     sections: normalizeSections(board).map((s) => cloneSection(s, s.label)),
     strumming: cloneStrumming(board.strumming),
+    progression: normalizeProgression(board.progression),
     createdAt: now,
     updatedAt: now,
   };

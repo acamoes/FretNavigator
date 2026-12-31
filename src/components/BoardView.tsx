@@ -1,3 +1,6 @@
+import type { CSSProperties } from 'react';
+import { playedBpm } from '../audio/backing';
+import { usePlayer } from '../store/usePlayer';
 import { useBoard, useStore } from '../store/useStore';
 import { downloadBoard } from '../store/ioBoard';
 import { FretboardCard } from './FretboardCard';
@@ -5,6 +8,8 @@ import { TabCard } from './TabCard';
 import { ChordsCard } from './ChordsCard';
 import { StrummingEditor } from './StrummingEditor';
 import { KeyPanel } from './KeyPanel';
+import { PlayerBar } from './PlayerBar';
+import { useProgressionChords } from './useTargetNotes';
 
 interface Props {
   boardId: string;
@@ -19,6 +24,8 @@ export function BoardView({ boardId, onBack, onReport }: Props) {
   const addFretboard = useStore((s) => s.addFretboard);
   const addTab = useStore((s) => s.addTab);
   const addChords = useStore((s) => s.addChords);
+  const speed = usePlayer((s) => s.speed);
+  const chords = useProgressionChords(board);
 
   if (!board) {
     return (
@@ -32,7 +39,11 @@ export function BoardView({ boardId, onBack, onReport }: Props) {
   }
 
   return (
-    <div className="board-view">
+    <div
+      className="board-view"
+      // Target notes pulse in time with the backing track.
+      style={{ '--beat': `${60 / playedBpm(board.bpm, speed)}s` } as CSSProperties}
+    >
       <div className="board-view__topbar no-print">
         <button className="btn btn--ghost" onClick={onBack}>
           ← Boards
@@ -79,7 +90,7 @@ export function BoardView({ boardId, onBack, onReport }: Props) {
         <StrummingEditor board={board} />
       </header>
 
-      <KeyPanel board={board} />
+      <KeyPanel board={board} chords={chords} />
 
       <div className="board-view__fretboards">
         {board.sections.map((section, i) => {
@@ -101,6 +112,8 @@ export function BoardView({ boardId, onBack, onReport }: Props) {
           + Add chords
         </button>
       </div>
+
+      {chords.length > 0 && <PlayerBar board={board} chords={chords} />}
     </div>
   );
 }

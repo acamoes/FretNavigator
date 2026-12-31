@@ -3,10 +3,14 @@
 Open items. Keep it short; move the *why* behind any decision into
 [decisions.md](decisions.md). Check items off or delete them when done.
 
-_Last updated: 2026-11-08_
+_Last updated: 2026-12-31_
 
-- [ ] **Reorder chords in a progression** (◀▶ buttons or drag) — currently you can
-      only add / remove / isolate; progression order matters for reading.
+- [ ] **Reorder a fretboard's chords** (◀▶ buttons or drag) — currently you can
+      only add / remove / isolate; their order matters for reading.
+- [ ] **Bass and drums in the backing track** — needs new recordings: the guitars
+      don't go down to a bass's register (see [decisions.md #30](decisions.md)).
+- [ ] _(Optional)_ **Progression extensions** — two chords in a bar, chords from
+      outside the key (a blues' I7–IV7, E7 in A minor), other time signatures.
 - [ ] _(Optional)_ **Transparent-background logo** variant for the README so it
       looks right on GitHub's dark theme (current `public/logo.png` is white).
 - [ ] _(Optional)_ **Unit test for schema migration + `normalizeChords`** to lock

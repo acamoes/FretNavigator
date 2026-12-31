@@ -69,6 +69,27 @@ export interface BuildOptions {
   peekRoot?: number | null;
   /** The song's key: what intervals are read in when the fretboard has no key. */
   songKeyId?: string;
+  /** Target notes of the backing track, to show over everything else for now. */
+  target?: TargetView;
+}
+
+/** The notes to land on in a chord, and whether it is about to sound or just did. */
+export interface TargetView {
+  notes: Degree[];
+  phase: 'coming' | 'landed';
+  /** Show them only between these frets, both included; null = the whole neck. */
+  frets: { from: number; to: number } | null;
+}
+
+/** A target note on a position: drawn on top of whatever the position shows. */
+export interface CellTarget {
+  phase: 'coming' | 'landed';
+  /** Its degree in the chord ("b3") and its name. */
+  label: string;
+  note: string;
+  fill: string;
+  stroke: string;
+  textColor: string;
 }
 
 export interface Cell {
@@ -84,6 +105,7 @@ export interface Cell {
   /** True when this fret is behind the capo (unplayed). */
   behindCapo: boolean;
   highlight: CellHighlight;
+  target?: CellTarget;
 }
 
 export interface FretboardModel {
@@ -159,6 +181,8 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
       : new Map(
           degreesFrom(intervalRoot, intervalKeyId(fb, opts.songKeyId), fb.preferFlats).degrees.map((d) => [d.pc, d]),
         );
+  // The interval peek takes the place of all other color, targets included.
+  const target = peekRoot === null ? opts.target : undefined;
   const selectedMap = new Map<string, Fretboard['selectedNotes'][number]>();
   for (const n of fb.selectedNotes) selectedMap.set(`${n.stringIndex}:${n.fret}`, n);
 
@@ -249,7 +273,18 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
           ? peekHighlight(degree)
           : computeHighlight(si, fret, pc, activeKeySet, chordHit, selectedMap, refine ? null : intervalRole);
 
-      cells.push({ stringIndex: si, fret, pc, label, subLabel, x: noteX(fret), y, behindCapo, highlight });
+      cells.push({
+        stringIndex: si,
+        fret,
+        pc,
+        label,
+        subLabel,
+        x: noteX(fret),
+        y,
+        behindCapo,
+        highlight,
+        target: target && !behindCapo ? cellTarget(target, pc, fret) : undefined,
+      });
     }
   }
 
@@ -318,6 +353,17 @@ function peekHighlight(degree: Degree | undefined): CellHighlight {
   if (!degree) return PLAIN;
   const { color, stroke } = degree;
   return { layer: 'interval', fill: color, stroke, textColor: pickTextColor(color), bold: true };
+}
+
+/** Before the chord arrives, an open ring in its degree's color; as it does, filled in. */
+function cellTarget({ notes, phase, frets }: TargetView, pc: PitchClass, fret: number): CellTarget | undefined {
+  if (frets && (fret < frets.from || fret > frets.to)) return undefined;
+  const degree = notes.find((d) => d.pc === pc);
+  if (!degree) return undefined;
+  const { label, note, color, stroke } = degree;
+  return phase === 'coming'
+    ? { phase, label, note, fill: '#ffffff', stroke: color, textColor: stroke }
+    : { phase, label, note, fill: color, stroke, textColor: pickTextColor(color) };
 }
 
 function computeHighlight(

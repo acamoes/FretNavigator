@@ -74,6 +74,29 @@ export interface StrummingPattern {
   slots: StrumSlot[];
 }
 
+/**
+ * What to land on in the chord that is coming: a degree of it, its guide tones
+ * (3rd and 7th), or the notes the chord before didn't have.
+ */
+export type TargetId = 'root' | 'third' | 'fifth' | 'seventh' | 'guide' | 'ninth' | 'new';
+
+/** One 4/4 bar of the song's progression. */
+export interface ProgressionBar {
+  /** Degree of the song's key, 1..7. The chord follows from it and the key. */
+  degree: number;
+  /** Play the degree's seventh chord instead of its triad. */
+  seventh?: boolean;
+  /** This bar's own target note; absent = the progression's. */
+  target?: TargetId;
+}
+
+/** The song's chords in playing order, looped as a backing track. */
+export interface Progression {
+  bars: ProgressionBar[];
+  /** The target note of every bar that doesn't have its own. */
+  target: TargetId;
+}
+
 /** A muted note in a tab: the string is struck but damped, written "x". */
 export const TAB_MUTE = 'x';
 
@@ -173,6 +196,8 @@ export interface Board {
   sections: Section[];
   /** Optional strumming pattern for the song (shown once at the top of the report). */
   strumming?: StrummingPattern;
+  /** Optional chord progression, as degrees of `keyId`. */
+  progression?: Progression;
   createdAt: number;
   updatedAt: number;
 }

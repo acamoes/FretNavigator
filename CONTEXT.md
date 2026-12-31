@@ -46,6 +46,23 @@ _Avoid_: type (that is any chord's full kind, sevenths included), mode
 A major chord with a minor 7th (G7), on whatever degree of the key it falls.
 _Avoid_: dominant alone (that is the 5th degree's function, whatever its chord)
 
+### Progressions
+
+**Progression**:
+The song's chords in the order they play, one per 4/4 bar, each a degree of the
+song's key; when the key changes, the chords change with it.
+_Avoid_: sequence, order, chords (those shown on a fretboard are its chords)
+
+**Backing track**:
+The progression played on a loop, for playing over.
+_Avoid_: playback, accompaniment
+
+**Target note**:
+The note to land on when the chord changes, named by its degree in the chord that
+is coming (F's 5th, on the way from C to F), not in the key or the chord still
+sounding.
+_Avoid_: goal note, "the 5th" without saying whose
+
 ### Chord boxes
 
 **Position**:
@@ -81,6 +98,11 @@ picking again; written `5/7` going up the neck, `7\5` going down.
 _Avoid_: glissando, slur (that is the hammer-on / pull-off arc)
 
 ### Fretboards
+
+**Fretboard chords**:
+The chords shown together on one fretboard, each in its own color. They don't play
+and are independent of the song's progression.
+_Avoid_: progression
 
 **Pinned note**:
 A note marked by hand on a fretboard, painted in one or two colors, each with its

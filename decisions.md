@@ -780,3 +780,44 @@ pure function, `degreesFrom` (`music-theory/degrees.ts`).
 **Consequences.** Boards in Intervals mode with a non-major key look different from
 before, with no data change. Notes already painted by interval keep their color (#21).
 Unusual scales give unusual names (a b4 in harmonic minor): that is their spelling.
+
+## 30. Progression, backing track and target notes
+**2026-12-31 · Accepted**
+
+**Context.** The key table shows a key's chords but gives nothing to do with them. The
+aim: put them in order, hear them loop, and see on the fretboard which note to land on
+just before each chord arrives.
+
+**Decision.** `Board.progression` (one chord per 4/4 bar, 16 at most) is built from an
+**Order** column in the key table, looped by `audio/backingPlayer.ts`, and
+`targetCue` decides which target notes the fretboards show on each beat.
+
+- *Bars store a degree, not a chord id.* The progression follows the key when it changes.
+  The price is that chords from outside the key can't be written; a chord id per bar
+  could be added beside the degree later.
+- *A target is a degree of the chord that is coming*, not of the key or of the chord
+  sounding. It shows for the last two beats before its chord and on its first beat, and
+  not at all when chord and target repeat. The 3rd is the default: unlike the 5th, it
+  says whether the chord is major or minor.
+- *Order column and strip, not numbers alone.* A twelve-bar song is unreadable as numbers
+  scattered over seven rows. The strip reads left to right, and holds each bar's options.
+- *Target notes are their own layer* (`Cell.target`), drawn over the highlight and never
+  part of it: nothing underneath changes, pinned notes included. The interval peek hides
+  them, as it does every other color.
+- *Scheduled on the audio clock*, 0.2 s ahead: timers alone wobble audibly. The screen
+  follows what is *heard* (`outputLatency`), or targets would run early on Bluetooth.
+- *The backing guitar has its own strings* (`openBacking`). With audio mode's, each strum
+  would cut the notes you play over it.
+- *Guitar and metronome only.* The recordings don't reach a bass's register and there are
+  no drums; both need new samples. It plays the lowest fingering of each chord, so
+  `chordShapes` gained the three sevenths only harmonic and melodic minor build.
+- *Speed, metronome and frets are not saved*: they are how you practise today, not part of
+  the song. Slowing down never touches the song's tempo.
+- *No `SCHEMA_VERSION` bump* — an optional field, as with `strumming`.
+  `normalizeProgression` runs in `merge()` and `cloneBoard`.
+
+**Consequences.** "Progression" now means the song's, so the chords laid over a fretboard
+are labelled **Chords** (`CONTEXT.md`: fretboard chords); their data is unchanged.
+Pentatonic and blues keys build no chords, so they hide the progression without deleting
+it. The Order column's buttons are as low as the quality tags, because the diagrams are
+sized to the table's height (#28). On a phone, the player hides its settings while it plays.

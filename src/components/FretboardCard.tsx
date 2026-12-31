@@ -20,6 +20,7 @@ import { IntervalLegend } from './IntervalLegend';
 import { NoteBrush, Tool } from './NoteBrush';
 import { useGuitarSound } from './useGuitarSound';
 import { useHoldPeek } from './useHoldPeek';
+import { useTargetNotes } from './useTargetNotes';
 
 interface Props {
   board: Board;
@@ -36,7 +37,7 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
   // Transient: what a click does. The brush is kept while another tool is in hand.
   const [tool, setTool] = useState<Tool>('brush');
   const playing = tool === 'audio';
-  // Transient: which chord of the progression is isolated (null = show all).
+  // Transient: which of the fretboard's chords is isolated (null = show all).
   const [focusedChordIndex, setFocusedChordIndex] = useState<number | null>(null);
   // Transient: chord being refined ("select notes to keep") + the draft selection.
   const [refiningChordIndex, setRefiningChordIndex] = useState<number | null>(null);
@@ -44,6 +45,9 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
 
   // Transient: the note being held down to see the intervals from it.
   const peek = useHoldPeek();
+
+  // Transient: what to land on next, while the backing track plays.
+  const target = useTargetNotes(board);
 
   const { guitar, setGuitar } = useAudioSettings();
   const sound = useGuitarSound(playing, guitar);
@@ -268,6 +272,7 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
             songKeyId={board.keyId}
             focusedChordIndex={focusedChordIndex}
             refine={refining ? { chordIndex: refiningChordIndex!, keepKeys: new Set(keepDraft) } : undefined}
+            target={target}
           />
         </div>
       </div>

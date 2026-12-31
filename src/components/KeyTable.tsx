@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { chordShape, keySummary } from '../music-theory';
 import { ChordDiagram } from './ChordDiagram';
 
@@ -6,13 +7,15 @@ interface Props {
   keyId: string;
   /** 'screen' = editor panel. 'print' = compact, for the report/PDF. */
   variant?: 'screen' | 'print';
+  /** An extra last column: where each degree comes in the progression (editor only). */
+  order?: (degree: number) => ReactNode;
 }
 
 /**
  * The notes of a key and the chord built on each of its degrees. Shared by the
  * board editor and the read-only report, so both read the same harmony.
  */
-export function KeyTable({ keyId, variant = 'screen' }: Props) {
+export function KeyTable({ keyId, variant = 'screen', order }: Props) {
   const summary = keySummary(keyId);
   if (!summary) return null;
 
@@ -42,6 +45,7 @@ export function KeyTable({ keyId, variant = 'screen' }: Props) {
                   <th>Chord</th>
                   <th>7th</th>
                   <th>Function</th>
+                  {order && <th>Order</th>}
                 </tr>
               </thead>
               <tbody>
@@ -64,6 +68,7 @@ export function KeyTable({ keyId, variant = 'screen' }: Props) {
                       )}
                     </td>
                     <td className="key-table__fn">{c.functionName}</td>
+                    {order && <td className="key-table__order">{order(c.degree)}</td>}
                   </tr>
                 ))}
               </tbody>

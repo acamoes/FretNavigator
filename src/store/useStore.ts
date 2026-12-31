@@ -9,6 +9,7 @@ import {
   createFretboard,
   createTabSection,
   normalizeChords,
+  normalizeProgression,
   normalizeSections,
   uid,
 } from './factories';
@@ -25,7 +26,7 @@ interface StoreState {
   duplicateBoard: (boardId: string) => string | null;
   updateBoardMeta: (
     boardId: string,
-    patch: Partial<Pick<Board, 'name' | 'description' | 'strumming' | 'bpm' | 'keyId'>>,
+    patch: Partial<Pick<Board, 'name' | 'description' | 'strumming' | 'bpm' | 'keyId' | 'progression'>>,
   ) => void;
 
   // Section-level actions
@@ -226,6 +227,7 @@ export const useStore = create<StoreState>()(
         const boards = rawBoards.map((raw) => {
           const b = { ...(raw as Record<string, unknown>) };
           b.sections = normalizeSections(b);
+          b.progression = normalizeProgression(b.progression);
           delete (b as { fretboards?: unknown }).fretboards;
           return b as unknown as Board;
         });

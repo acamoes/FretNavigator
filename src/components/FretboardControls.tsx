@@ -158,7 +158,7 @@ export function FretboardControls({ fretboard: fb, onChange, focusedChordIndex, 
           </div>
         </label>
 
-        {/* Chord progression: pick a chord and add it to the fretboard */}
+        {/* Fretboard chords: pick a chord and add it to the fretboard */}
         <label className="field">
           <span>Add chord</span>
           <div className="dual">
@@ -211,10 +211,10 @@ export function FretboardControls({ fretboard: fb, onChange, focusedChordIndex, 
         )}
       </div>
 
-      {/* Progression bar: each chord as a colored chip. Click to isolate; × to remove. */}
+      {/* Fretboard chords, each as a colored chip. Click to isolate; × to remove. */}
       {chords.length > 0 && (
         <div className="progression">
-          <span className="progression__label">Progression</span>
+          <span className="progression__label">Chords</span>
           {chords.map((entry, idx) => {
             const color = chordColor(idx);
             const focused = focusedChordIndex === idx;

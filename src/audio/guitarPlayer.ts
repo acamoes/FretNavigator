@@ -1,7 +1,8 @@
 /**
  * Plays the recorded guitars through Web Audio, the way a guitar sounds: a string
  * rings on after it is plucked, a new note on it cuts the old one, and different
- * strings ring together. There is one guitar for the whole app.
+ * strings ring together. There is one guitar for the whole app, plus the one playing
+ * the backing track (`openBacking`): its strings are its own, so they don't cut yours.
  *
  * Nothing is created or downloaded until audio mode is first used.
  */
@@ -20,11 +21,13 @@ interface Voice {
   gain: GainNode;
 }
 
+/** The note ringing on each string of a guitar. */
+type Strings = Map<number, Voice>;
+
 let rig: { ctx: AudioContext; input: GainNode } | null = null;
 const banks = new Map<GuitarId, Map<number, Recording>>();
 const loading = new Map<GuitarId, Promise<void>>();
-/** The note ringing on each string. */
-const ringing = new Map<number, Voice>();
+const ringing: Strings = new Map();
 let users = 0;
 let suspending: ReturnType<typeof setTimeout> | undefined;
 
@@ -74,7 +77,7 @@ export function holdAudioDevice(): () => void {
   wakeAudio();
   return () => {
     users--;
-    dampAll();
+    if (users === 0) dampAll();
     // Once the room has gone quiet too: suspending freezes whatever is left of the
     // sound, and it would come out when audio is next turned on.
     clearTimeout(suspending);
@@ -109,12 +112,30 @@ export function loadGuitar(id: GuitarId): Promise<void> {
  * (not while the guitar is still loading).
  */
 export function pluck(id: GuitarId, stringIndex: number, midi: number, force: number, delay = 0): boolean {
-  const bank = banks.get(id);
-  if (!bank) return false;
+  if (!banks.has(id)) return false;
   wakeAudio();
   const { ctx, input } = getRig();
-  const at = ctx.currentTime + delay;
-  damp(stringIndex, at);
+  sound(ringing, input, id, { stringIndex, midi, force, at: ctx.currentTime + delay });
+  return true;
+}
+
+interface Note {
+  stringIndex: number;
+  midi: number;
+  /** 0..1 */
+  force: number;
+  /** When, on the audio clock. */
+  at: number;
+  /** Struck with the strings damped: a percussive hit, hardly any pitch. */
+  muted?: boolean;
+}
+
+/** Sound a note of a loaded guitar, cutting the one before it on the same string. */
+function sound(strings: Strings, into: AudioNode, id: GuitarId, { stringIndex, midi, force, at, muted }: Note): void {
+  const bank = banks.get(id);
+  if (!bank) return;
+  const { ctx } = getRig();
+  damp(strings, stringIndex, at);
 
   const { midi: recorded, rate } = sampleFor(id, midi);
   const { buffer, from } = bank.get(recorded)!;
@@ -122,30 +143,77 @@ export function pluck(id: GuitarId, stringIndex: number, midi: number, force: nu
   const vary = Math.random();
   const source = new AudioBufferSourceNode(ctx, { buffer, playbackRate: rate * 2 ** ((vary - 0.5) / 300) });
   // A softer pluck is also a duller one.
-  const tone = new BiquadFilterNode(ctx, { type: 'lowpass', Q: 0.3, frequency: 2500 + force * 11000 + vary * 1500 });
+  const frequency = muted ? 1800 : 2500 + force * 11000 + vary * 1500;
+  const tone = new BiquadFilterNode(ctx, { type: 'lowpass', Q: 0.3, frequency });
   const gain = new GainNode(ctx, { gain: force * (0.94 + vary * 0.1) });
-  source.connect(tone).connect(gain).connect(input);
+  source.connect(tone).connect(gain).connect(into);
   source.start(at, from);
 
   const voice = { source, gain };
-  ringing.set(stringIndex, voice);
+  strings.set(stringIndex, voice);
   source.onended = () => {
     gain.disconnect();
-    if (ringing.get(stringIndex) === voice) ringing.delete(stringIndex);
+    if (strings.get(stringIndex) === voice) strings.delete(stringIndex);
   };
-  return true;
+  if (muted) damp(strings, stringIndex, at + 0.012);
 }
 
-function damp(stringIndex: number, at: number, fade = 0.018): void {
-  const voice = ringing.get(stringIndex);
+function damp(strings: Strings, stringIndex: number, at: number, fade = 0.018): void {
+  const voice = strings.get(stringIndex);
   if (!voice) return;
   voice.gain.gain.setTargetAtTime(0, at, fade); // a quick fade: a hard stop clicks
   voice.source.stop(at + fade * 9);
-  ringing.delete(stringIndex);
+  strings.delete(stringIndex);
 }
 
 /** Lay a hand across the strings. */
 export function dampAll(): void {
   if (!rig) return;
-  for (const stringIndex of [...ringing.keys()]) damp(stringIndex, rig.ctx.currentTime, 0.04);
+  for (const stringIndex of [...ringing.keys()]) damp(ringing, stringIndex, rig.ctx.currentTime, 0.04);
+}
+
+/** The guitar and metronome of a backing track, played ahead of time on the audio clock. */
+export interface Backing {
+  /** The audio clock, in seconds: what notes are scheduled on. */
+  now: () => number;
+  /** The moment coming out of the speakers, a little behind `now` (more on Bluetooth). */
+  heard: () => number;
+  play: (id: GuitarId, note: Note) => void;
+  /** Stop every string at a moment. */
+  dampAt: (at: number) => void;
+  click: (at: number, strong: boolean) => void;
+  /** Silence it, whatever is still scheduled included. */
+  close: () => void;
+}
+
+/** Below the guitar you play, so target notes stand out over it. */
+const BACKING_LEVEL = 0.6;
+
+export function openBacking(): Backing {
+  const { ctx, input } = getRig();
+  const level = new GainNode(ctx, { gain: BACKING_LEVEL });
+  level.connect(input);
+  const strings: Strings = new Map();
+  return {
+    now: () => ctx.currentTime,
+    heard: () => ctx.currentTime - (ctx.outputLatency || 0),
+    play: (id, note) => sound(strings, level, id, note),
+    dampAt: (at) => {
+      for (const stringIndex of [...strings.keys()]) damp(strings, stringIndex, at, 0.03);
+    },
+    click: (at, strong) => {
+      const tick = new OscillatorNode(ctx, { type: 'triangle', frequency: strong ? 1760 : 1175 });
+      const gain = new GainNode(ctx, { gain: 0 });
+      gain.gain.setValueAtTime(strong ? 0.5 : 0.3, at);
+      gain.gain.setTargetAtTime(0, at + 0.004, 0.012);
+      tick.connect(gain).connect(level);
+      tick.start(at);
+      tick.stop(at + 0.12);
+      tick.onended = () => gain.disconnect();
+    },
+    close: () => {
+      level.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+      setTimeout(() => level.disconnect(), 400);
+    },
+  };
 }

@@ -45,6 +45,9 @@ export const SHAPED_CHORD_TYPES = [
   'sus4',
   '6',
   'm6',
+  'dim7',
+  'mMaj7',
+  'maj7#5',
 ] as const;
 
 /**
@@ -137,6 +140,20 @@ const MOVABLE: Record<string, MovableShape[]> = {
   m6: [
     { rootString: 0, offsets: [0, 2, 2, 0, 2, 0], barred: true },
     { rootString: 1, offsets: [X, 0, 2, 2, 1, 2], barred: true },
+  ],
+  // The sevenths only harmonic and melodic minor build.
+  dim7: [
+    { rootString: 0, offsets: [0, 1, 2, 0, 2, 0], barred: true },
+    { rootString: 1, offsets: [X, 0, 1, 2, 1, 2], barred: false },
+  ],
+  mMaj7: [
+    { rootString: 0, offsets: [0, 2, 1, 0, 0, 0], barred: true },
+    { rootString: 1, offsets: [X, 0, 2, 1, 1, 0], barred: true },
+  ],
+  // Root, 7th, 3rd, #5; and root, #5, 7th, 3rd.
+  'maj7#5': [
+    { rootString: 0, offsets: [0, X, 1, 1, 1, X], barred: false },
+    { rootString: 1, offsets: [X, 0, 3, 1, 2, X], barred: false },
   ],
 };
 

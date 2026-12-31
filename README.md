@@ -19,8 +19,10 @@ Built with **React + TypeScript + Vite**, Zustand for state, and a pure, testabl
 - **Key selector.** Highlights all notes of a key (major, the modes, harmonic/melodic minor, pentatonics, blues) in a neutral base color.
 - **Song key + degree table.** Set the key at the top of a board to get its correctly spelled notes (Eb major reads _Eb F G Ab Bb C D_, never _D#…_) and the chord on every degree — roman numeral, quality, triad, seventh and function (_V · Major · G · G7 · Dominant_). Dominant 7ths are tagged **Dom**, whatever degree they fall on. One click applies the key to every fretboard.
 - **Chord diagrams for the key.** Beside the degree table, a songbook chord box for each degree — open shapes where they exist, otherwise the lowest barre position (standard tuning).
-- **Chord grid sections.** Add a _chords_ section to a board and fill it with the song's chords, each drawn as a fingering box. Pick any of 12 chord types (triads, sevenths, sus, 6ths) and cycle through that chord's positions up the neck.
-- **Chord progressions.** Add several chords to one fretboard, each in its own color. All show at once; notes shared by multiple chords are **split into colored wedges** (common tones), and each chord's root is emphasized. Click a chip to **isolate** one chord.
+- **Chord grid sections.** Add a _chords_ section to a board and fill it with the song's chords, each drawn as a fingering box. Pick any of 15 chord types (triads, sevenths, sus, 6ths) and cycle through that chord's positions up the neck.
+- **Progression with a backing track.** In the degree table, press **+** beside a chord to give it the next bar; repeat it for more bars, up to 16. **Play** loops the progression on the recorded guitar, with your strumming pattern and tempo, a count-in and a metronome. Practise at 50% or 75% without touching the song's tempo. Change the key and the chords follow.
+- **Target notes.** While it plays, every fretboard shows the note to land on two beats before the next chord arrives: its root, 3rd, 5th, 7th, 9th, guide tones (3rd + 7th) or just the notes the last chord didn't have. One target for all, or a different one for any bar, over the whole neck or only the frets you choose.
+- **Fretboard chords.** Add several chords to one fretboard, each in its own color. All show at once; notes shared by multiple chords are **split into colored wedges** (common tones), and each chord's root is emphasized. Click a chip to **isolate** one chord.
 - **Chord voicings.** Focus a chord and _"Select notes to keep"_ → click the exact positions of a shape, then **Remove Unselected Notes** to narrow that chord to your voicing.
 - **Manual note pinning** with a color brush: preset fills + independent **outline** presets + free color pickers + dashed outline. Click a pinned note with another color to **split it in two colors**; click with a color it already has to take that color off. Clear a note with the **Eraser**, a right-click, or <kbd>Delete</kbd> on the focused note.
 - **Interval peek.** Hold any note to see the key's notes counted from it (2nd, 3rd, 4th…) across the fretboard, one color per degree; release and everything is back as it was. The legend under the fretboard names each color and, while you hold, each note, and says whether the held note is major or minor in the key (_Intervals from F · Major · in D Natural Minor_).
@@ -134,19 +136,21 @@ src/
 │   ├── scales.ts          # scale/key formulas
 │   ├── chords.ts          # chord formulas, tone roles, display names
 │   ├── degrees.ts         # a key's notes as degrees from any root
+│   ├── progression.ts     # the song's chords bar by bar + target notes
 │   └── fretboard.ts       # tunings + (string, fret) → pitch
 ├── store/
 │   ├── useStore.ts        # Zustand store + persist + schema migrations
 │   ├── factories.ts       # board/fretboard/chord factories + normalizers
 │   ├── colorPresets.ts    # brush + chord palettes
 │   └── ioBoard.ts         # per-board JSON export / import
-├── audio/                 # recorded guitars: note → recording, Web Audio player, samples/
+├── audio/                 # recorded guitars: note → recording, Web Audio player, backing track, samples/
 ├── components/
 │   ├── App / AppHeader / Dashboard / BoardView / ReportView
 │   ├── FretboardCard      # one interactive fretboard (state orchestration)
-│   ├── FretboardControls  # tuning, key, chord progression, refine bar
+│   ├── FretboardControls  # tuning, key, fretboard chords, refine bar
 │   ├── FretboardDiagram   # SVG rendering (interactive + report)
 │   ├── fretboardLayout.ts # pure geometry + highlight computation
+│   ├── KeyPanel / ProgressionEditor / PlayerBar  # song key, progression, backing track
 │   ├── NoteBrush / IntervalLegend / ErrorBoundary
 └── types.ts               # domain model (Board, Fretboard, ChordEntry, …)
 ```
@@ -156,10 +160,12 @@ src/
 For each fret position the app computes a single highlight by priority:
 
 1. **Manual** pinned note (your brush color/outline) — always wins.
-2. **Chord** progression tone — one color per chord; a wedge-split circle when a note belongs to several chords.
+2. **Fretboard chord** tone — one color per chord; a wedge-split circle when a note belongs to several chords.
 3. **Key** membership — neutral base color.
 4. **Interval** degree (intervals mode) — root + the key's other notes (major scale without a key).
 5. Otherwise a low-key note-map cell.
+
+While the backing track plays, **target notes** are drawn on top of all of these for a few beats, leaving them as they were.
 
 ## Out of scope (v1)
 

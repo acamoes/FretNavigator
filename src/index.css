@@ -673,6 +673,47 @@ textarea:focus {
 .key-table td.key-table__fn {
   padding-right: 0;
 }
+/* With the Order column, Function is no longer the last one. */
+.key-table td.key-table__fn:not(:last-child) {
+  padding-right: var(--md);
+}
+/* As low as the tags, for the same reason: no taller rows. */
+.order {
+  display: inline-flex;
+  gap: 3px;
+  vertical-align: top;
+}
+.order__bar,
+.order__add {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border: 1px solid var(--brown);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--brown);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.order__bar:hover,
+.order__bar[aria-pressed='true'],
+.order__bar--playing {
+  background: var(--brown);
+  color: var(--white);
+}
+.order__add {
+  border: 1px dashed rgba(83, 65, 60, 0.45);
+  font-size: 16px;
+}
+.order__add:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.order__add:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
 .key-table__hint {
   margin: 0;
   font-size: 15px;
@@ -713,6 +754,197 @@ textarea:focus {
   padding: 0 7px;
   font-size: 11px;
   line-height: 17px;
+}
+
+/* ---------- Progression: the song's chords, bar by bar ---------- */
+.prog {
+  margin-top: var(--lg);
+}
+.prog__head {
+  display: flex;
+  align-items: center;
+  gap: var(--md);
+  margin-bottom: var(--sm);
+}
+.prog__title {
+  font-size: 16px;
+}
+.prog__hint {
+  margin: var(--md) 0 0;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+.prog__options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sm) var(--md);
+  margin-top: var(--md);
+  padding: 10px var(--md);
+  background: var(--surface-2);
+  border-radius: var(--r-btn);
+}
+.prog__target {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sm);
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.prog__target select {
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-chip);
+  background: var(--surface);
+  font-size: 14px;
+}
+/* Eight bars a line, or four: music reads in fours. */
+.bars {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 118px));
+  gap: var(--sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bars__bar {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  align-items: baseline;
+  column-gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 62px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-chip);
+  background: var(--surface);
+  text-align: left;
+}
+button.bars__bar {
+  cursor: pointer;
+}
+button.bars__bar:hover,
+.bars__bar[aria-pressed='true'] {
+  border-color: var(--brown);
+}
+.bars__bar[aria-pressed='true'] {
+  box-shadow: 0 0 0 1px var(--brown);
+}
+.bars__bar--playing {
+  background: #efe7de;
+  border-color: var(--brown);
+}
+.bars__number {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.bars__chord {
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.bars__bar .target-tags {
+  grid-column: 1 / -1;
+}
+.target-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sm);
+}
+.target-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.target-tag__dot {
+  width: 10px;
+  height: 10px;
+  border: 1px solid;
+  border-radius: 50%;
+}
+@media (max-width: 860px) {
+  .bars {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Backing track controls, at the bottom of the screen ---------- */
+.player {
+  position: sticky;
+  bottom: var(--sm);
+  z-index: 15; /* over the cards, under the app header */
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sm) var(--md);
+  margin-top: var(--lg);
+  padding: 12px var(--md);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-2);
+}
+.player__play {
+  min-width: 96px;
+}
+/* Takes the slack, so the controls stay put while its text changes. */
+.player__now {
+  display: flex;
+  align-items: center;
+  flex: 1 1 280px;
+  gap: var(--md);
+  min-height: 32px;
+  color: var(--text-secondary);
+}
+.player__chord {
+  min-width: 78px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.player__beats {
+  display: inline-flex;
+  gap: 5px;
+}
+.player__beat {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(83, 65, 60, 0.2);
+}
+.player__beat--on {
+  background: var(--brown);
+}
+.player__next {
+  font-size: 17px;
+  white-space: nowrap;
+}
+.player__frets {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* On a phone the neck needs the room: while playing, only what is playing. */
+@media (max-width: 640px) {
+  .player__now {
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+  }
+  .player__chord {
+    min-width: 0;
+    font-size: 19px;
+  }
+  .player--on .field {
+    display: none;
+  }
 }
 
 /* ---------- Fretboard card ---------- */
@@ -1687,6 +1919,22 @@ textarea:focus {
 .cell__hit {
   fill: transparent;
 }
+/* Target note: a ring that pulses with the beat until its chord arrives. */
+.cell__target {
+  pointer-events: none;
+}
+.cell__target circle {
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.cell__target--coming circle {
+  stroke-width: 4;
+  animation: targetPulse var(--beat, 0.75s) ease-in-out infinite;
+}
+.cell__target .cell__label {
+  font-weight: 700;
+}
 /* Audio mode: a finger moving across the strings strums; along them it scrolls. */
 .fretboard-svg--audio {
   touch-action: pan-x;
@@ -1789,6 +2037,29 @@ textarea:focus {
 .report__fretboard:last-child {
   border-bottom: none;
 }
+.report__progression {
+  margin-bottom: var(--md);
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.report__progression-title {
+  margin-bottom: 6px;
+  font-size: 16px;
+}
+.report__progression .bars {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+.report__progression .bars__bar {
+  min-height: 0;
+  padding: 4px 7px;
+}
+.report__progression .bars__chord {
+  font-size: 14px;
+}
+.report__progression .target-tag {
+  font-size: 11px;
+}
 .report__fb-head {
   display: flex;
   align-items: baseline;
@@ -1852,6 +2123,16 @@ textarea:focus {
   }
   50% {
     opacity: 0.4;
+  }
+}
+
+@keyframes targetPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.16);
   }
 }
 

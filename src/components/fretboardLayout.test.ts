@@ -139,3 +139,44 @@ describe('the key intervals are read in', () => {
     expect(labels({ keyId: null })).toEqual(MAJOR);
   });
 });
+
+describe('target notes on the fretboard', () => {
+  // The 3rd of F: A, green like every 3rd.
+  const third = { pc: 9, label: '3', note: 'A', ...DEGREE_COLORS[2] };
+  const view = { notes: [third], phase: 'coming' as const, frets: null };
+  const shown = (cells: ReturnType<typeof buildFretboardModel>['cells']) => cells.filter((c) => c.target);
+
+  it('show wherever the note is, without touching what is under them', () => {
+    const fb = createFretboard({
+      chords: [{ id: '0:maj' }],
+      keyId: '0:major',
+      selectedNotes: [{ stringIndex: 1, fret: 0, style: DEFAULT_NOTE_STYLE }], // an open A
+    });
+    const plain = buildFretboardModel(fb);
+    const model = buildFretboardModel(fb, { target: view });
+    expect(shown(plain.cells)).toEqual([]);
+    expect(shown(model.cells).map((c) => c.pc)).toEqual(plain.cells.filter((c) => c.pc === 9).map(() => 9));
+    expect(model.cells.map((c) => c.highlight)).toEqual(plain.cells.map((c) => c.highlight));
+  });
+
+  it('are an open ring before the chord, filled in as it arrives', () => {
+    const at = (phase: 'coming' | 'landed') =>
+      shown(buildFretboardModel(createFretboard(), { target: { ...view, phase } }).cells)[0].target!;
+    expect(at('coming')).toMatchObject({ label: '3', note: 'A', stroke: DEGREE_COLORS[2].color });
+    expect(at('coming').fill).not.toBe(DEGREE_COLORS[2].color);
+    expect(at('landed').fill).toBe(DEGREE_COLORS[2].color);
+  });
+
+  it('keep to the chosen frets', () => {
+    const { cells } = buildFretboardModel(createFretboard(), { target: { ...view, frets: { from: 5, to: 9 } } });
+    const frets = shown(cells).map((c) => c.fret);
+    expect(frets.length).toBeGreaterThan(0);
+    expect(frets.every((f) => f >= 5 && f <= 9)).toBe(true);
+  });
+
+  it('do not show behind the capo, nor during an interval peek', () => {
+    const capo = buildFretboardModel(createFretboard({ capo: 4 }), { target: view });
+    expect(shown(capo.cells).some((c) => c.behindCapo)).toBe(false);
+    expect(shown(buildFretboardModel(createFretboard(), { target: view, peekRoot: 0 }).cells)).toEqual([]);
+  });
+});

@@ -19,10 +19,12 @@ interface Props {
   onPlay?: (stringIndex: number, fret: number, force: number, delay: number) => boolean;
   /** The song's key, for reading intervals on a fretboard without its own. */
   songKeyId?: string;
-  /** Isolate one chord of the progression (dim the rest). Report passes none. */
+  /** Isolate one of the fretboard's chords (dim the rest). Report passes none. */
   focusedChordIndex?: number | null;
   /** "Select notes to keep" mode for one chord. */
   refine?: BuildOptions['refine'];
+  /** Target notes to show over everything else while the backing track plays. */
+  target?: BuildOptions['target'];
 }
 
 /** SVG paths for an N-color pie centered at (cx, cy), starting at the top. */
@@ -70,8 +72,15 @@ export function FretboardDiagram({
   songKeyId,
   focusedChordIndex,
   refine,
+  target,
 }: Props) {
-  const model = buildFretboardModel(fretboard, { focusedChordIndex, refine, songKeyId, peekRoot: peek?.peekRoot });
+  const model = buildFretboardModel(fretboard, {
+    focusedChordIndex,
+    refine,
+    songKeyId,
+    peekRoot: peek?.peekRoot,
+    target,
+  });
   const interactive = !!onCellClick;
   const svgRef = useRef<SVGSVGElement>(null);
   const play = (cell: Cell, force: number, delay: number) => {
@@ -286,7 +295,29 @@ export function FretboardDiagram({
                 r={GEOM.noteRadius + 1.5}
               />
             )}
-            {cell.subLabel ? (
+            {cell.target ? (
+              <g className={`cell__target cell__target--${cell.target.phase}`}>
+                <circle
+                  cx={cell.x}
+                  cy={cell.y}
+                  r={GEOM.noteRadius + 1.5}
+                  fill={cell.target.fill}
+                  stroke={cell.target.stroke}
+                />
+                <text x={cell.x} y={cell.y + 1} textAnchor="middle" className="cell__label" fill={cell.target.textColor}>
+                  {cell.target.label}
+                </text>
+                <text
+                  x={cell.x}
+                  y={cell.y + 9}
+                  textAnchor="middle"
+                  className="cell__sublabel"
+                  fill={cell.target.textColor}
+                >
+                  {cell.target.note}
+                </text>
+              </g>
+            ) : cell.subLabel ? (
               <>
                 <text
                   x={cell.x}
