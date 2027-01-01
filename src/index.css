@@ -677,6 +677,11 @@ textarea:focus {
   padding: 0 6px;
   text-align: center;
 }
+/* Not in the chord, only in its seventh: the 7th's purple, paler than the Dom tag. */
+.note-tag--seventh {
+  background: #e3d9ea;
+  color: #5b4270;
+}
 .quality-tag--major {
   background: #b06026; /* the palette's orange, darkened for white text */
   color: var(--white);
@@ -713,18 +718,24 @@ textarea:focus {
   padding: 1px 6px;
   font-size: 13px;
 }
+.key-table--print th {
+  padding-right: 10px;
+  font-size: 11px;
+}
 .key-table--print td {
-  padding: 3px var(--md) 3px 0;
+  padding: 3px 10px 3px 0;
   font-size: 13px;
 }
 /* Seven boxes as 4+3, sized to the band left over beside the table. */
 .key-table--print .key-table__body {
   gap: var(--md);
 }
+/* Three rows, not two: narrow enough to stay beside the table, and as tall. */
 .key-table--print .key-table__shapes {
-  flex: 1 1 240px; /* shrink to stay beside the table rather than drop below it */
-  gap: 6px 10px;
-  max-width: 96mm;
+  flex: 1 1 150px; /* shrink rather than drop below the table */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 10px;
+  max-width: 54mm;
 }
 .key-table--print .key-table__fn {
   font-size: 12px;
@@ -733,6 +744,15 @@ textarea:focus {
   padding: 0 7px;
   font-size: 11px;
   line-height: 17px;
+}
+.key-table--print .note-tag {
+  min-width: 23px;
+  padding: 0 3px;
+  font-size: 11px;
+  line-height: 17px;
+}
+.key-table--print .key-table__tones {
+  gap: 2px;
 }
 .key-table--print .key-table__step {
   min-width: 9px;
@@ -923,6 +943,10 @@ textarea:focus {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.player__checks {
+  display: grid;
+  gap: 2px;
 }
 .field > .player__now {
   font-size: 14px;
@@ -1990,6 +2014,12 @@ textarea:focus {
 }
 .cell__target .cell__label {
   font-weight: 700;
+}
+/* The chord sounding, only ringed: the note inside keeps its color and its name. */
+.cell__outline {
+  fill: none;
+  stroke-width: 3;
+  pointer-events: none;
 }
 /* Choosing a bar's notes: the rest stays to be read, but out of the way. */
 .fretboard-svg--choosing .cell:not(:has(.cell__target)) {

@@ -47,7 +47,7 @@ export function PlayerSettings(props: Props) {
   const { progression, onChange, bpm, lastFret, filled, looped, status, more, onMore } = props;
   const { guitar, setGuitar, volumes, setVolume } = useAudioSettings();
   const player = usePlayer();
-  const { speed, speedUp, metronome, lead, follow, frets } = player;
+  const { speed, speedUp, metronome, lead, follow, highlight, frets } = player;
   const speedNow = speedOn(player);
   const patch = (change: Partial<Progression>) => onChange({ ...progression, ...change });
 
@@ -107,12 +107,20 @@ export function PlayerSettings(props: Props) {
           )}
         </label>
 
-        <Check
-          label="Follow chord"
-          title="Show the notes of the chord sounding on the fretboard"
-          checked={follow}
-          onChange={(on) => usePlayer.setState({ follow: on })}
-        />
+        <div className="player__checks" role="group" aria-label="Chord sounding">
+          <Check
+            label="Follow chord"
+            title="Show the notes of the chord sounding on the fretboard"
+            checked={follow}
+            onChange={(on) => usePlayer.setState({ follow: on })}
+          />
+          <Check
+            label="Highlight notes"
+            title="Only outline the notes of the chord sounding, over whatever the fretboard shows"
+            checked={highlight}
+            onChange={(on) => usePlayer.setState({ highlight: on })}
+          />
+        </div>
 
         <button
           type="button"

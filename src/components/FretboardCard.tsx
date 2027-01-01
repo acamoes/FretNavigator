@@ -54,7 +54,7 @@ export function FretboardCard({ board, fretboard: fb, index, total, player }: Pr
 
   // Transient: what to land on next, and the chord sounding, while the backing track plays.
   const chords = useProgressionChords(fb, board.keyId);
-  const { target, sounding } = useTargetNotes(fb.id, chords);
+  const { target, sounding, outlined } = useTargetNotes(fb.id, chords);
 
   // Transient: the bar of the backing track whose notes clicks choose.
   const editing = usePlayer((s) => (s.editing?.fretboardId === fb.id ? s.editing.bar : null));
@@ -313,6 +313,7 @@ export function FretboardCard({ board, fretboard: fb, index, total, player }: Pr
             refine={refining ? { chordIndex: refiningChordIndex!, keepKeys: new Set(keepDraft) } : undefined}
             target={target}
             sounding={sounding}
+            outlined={outlined}
             chosen={editing === null ? undefined : barNotes}
           />
         </div>

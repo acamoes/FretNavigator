@@ -164,6 +164,9 @@ describe('diatonic harmony', () => {
     const triads = (id: string) => keySummary(id)!.chords.map((c) => c.triadNotes.join(' '));
     expect(triads(keyId(0, 'major'))).toEqual(['C E G', 'D F A', 'E G B', 'F A C', 'G B D', 'A C E', 'B D F']);
     expect(triads(keyId(3, 'major'))[3]).toBe('Ab C Eb');
+    // And what its seventh chord adds.
+    expect(keySummary(keyId(0, 'major'))!.chords.map((c) => c.seventhNote).join(' ')).toBe('B C D E F G A');
+    expect(keySummary(keyId(9, 'harmonic-minor'))!.chords[0].seventhNote).toBe('G#');
   });
 
   it('measures the steps between the notes of a key', () => {

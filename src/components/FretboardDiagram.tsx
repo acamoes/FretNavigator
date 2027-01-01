@@ -27,6 +27,8 @@ interface Props {
   target?: BuildOptions['target'];
   /** Notes of the chord it is on, shown under the target notes. */
   sounding?: BuildOptions['sounding'];
+  /** The same notes, only with a ring around them. */
+  outlined?: BuildOptions['outlined'];
   /** Notes of the bar being edited, which clicks add to; the rest is faded. */
   chosen?: BuildOptions['chosen'];
 }
@@ -78,6 +80,7 @@ export function FretboardDiagram({
   refine,
   target,
   sounding,
+  outlined,
   chosen,
 }: Props) {
   const model = buildFretboardModel(fretboard, {
@@ -87,6 +90,7 @@ export function FretboardDiagram({
     peekRoot: peek?.peekRoot,
     target,
     sounding,
+    outlined,
     chosen,
   });
   const interactive = !!onCellClick;
@@ -292,6 +296,15 @@ export function FretboardDiagram({
                 strokeWidth={h.layer === 'manual' || (h.layer === 'chord' && h.chordRoot) ? 2.5 : 1.25}
                 strokeDasharray={h.strokeDasharray}
                 className="cell__dot"
+              />
+            )}
+            {cell.outline && (
+              <circle
+                className="cell__outline"
+                cx={cell.x}
+                cy={cell.y}
+                r={GEOM.noteRadius + 2}
+                stroke={cell.outline}
               />
             )}
             {onPlay && (

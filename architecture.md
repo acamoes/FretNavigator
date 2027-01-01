@@ -40,10 +40,10 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `FretboardPlayer.tsx` | A fretboard's backing track, under it: play / stop, `PlayerBars`, the options of the bar being edited and, on the fretboard played last, `PlayerSettings`. |
 | `PlayerBars.tsx` | The four bars, each with its chord and the notes chosen for it: being edited, sounding, coming, target notes, out of the loop. Clicking one edits it or, while it plays, goes to it. |
 | `BarOptions.tsx` | The bar being edited: which chord its notes are, when they can be several, its own target note, move, copy, clear. |
-| `PlayerSettings.tsx` | The player's settings: target note, frets, loop, speed and following the chord on one line; cue lead, speed up, metronome, guitar, drums, swing and volumes under **More**. |
+| `PlayerSettings.tsx` | The player's settings: target note, frets, loop, speed, following the chord and highlighting its notes on one line; cue lead, speed up, metronome, guitar, drums, swing and volumes under **More**. |
 | `useBoardPlayer.ts` | Hook for the board's one player: which fretboard plays and from which bar, and what of it (pitches, loop, speed) goes to `useBackingTrack`; Space and the wake lock. |
 | `useBackingTrack.ts` | Hook that loads the guitar, runs `playBacking` and reports the beat to `usePlayer`. |
-| `useTargetNotes.ts` | Hooks: a fretboard's bars as chords, and the target and sounding notes to show on it right now. |
+| `useTargetNotes.ts` | Hooks: a fretboard's bars as chords, and the target, sounding and outlined notes to show on it right now. |
 | `useSpaceKey.ts` / `useWakeLock.ts` | Hooks for the player: Space plays and stops unless something else needs it; the screen stays on while it plays. |
 | `KeyTable.tsx` | Pure render of a key's notes + diatonic chords/degrees, with a chord diagram per degree (editor + report). |
 | `ChordDiagram.tsx` | Pure SVG chord box (fingering grid, X/O, barre, "5fr" label); optional click handlers make the grid editable (manual chords). |
@@ -67,7 +67,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 ### Pure logic (no React, unit-tested)
 | File | Role |
 | --- | --- |
-| `src/components/fretboardLayout.ts` | The **heart**: `buildFretboardModel()` turns a `Fretboard` into geometry + a per-cell highlight model (priority `manual > chord > key > interval > plain`). Also `pitchClassAt` (the note heard at a position, capo included), `strumPath` (notes a drag passes over), `effectiveRootNote`, `intervalKeyId` (the key intervals are read in), `computeHighlight`, `GEOM`. The backing track's notes (targets, the chord sounding, and those chosen for the bar being edited) are a separate `Cell.target`, drawn over the highlight. (Lives in `components/` but is pure.) |
+| `src/components/fretboardLayout.ts` | The **heart**: `buildFretboardModel()` turns a `Fretboard` into geometry + a per-cell highlight model (priority `manual > chord > key > interval > plain`). Also `pitchClassAt` (the note heard at a position, capo included), `strumPath` (notes a drag passes over), `effectiveRootNote`, `intervalKeyId` (the key intervals are read in), `computeHighlight`, `GEOM`. The backing track's notes (targets, the chord sounding, and those chosen for the bar being edited) are a separate `Cell.target`, drawn over the highlight; `Cell.outline` only rings the note. (Lives in `components/` but is pure.) |
 | `src/music-theory/notes.ts` | Pitch classes 0–11, note naming, `mod12`. |
 | `src/music-theory/intervals.ts` | Interval labels + the one interval color convention (a color per degree; altered notes share it). |
 | `src/music-theory/scales.ts` | Scale/key formulas, `parseKeyId`. |

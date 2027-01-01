@@ -74,6 +74,8 @@ export interface BuildOptions {
   target?: TargetView;
   /** The notes of the chord the backing track is on, over everything but the targets. */
   sounding?: NotesView;
+  /** The same notes with just a ring around them, leaving what they show as it is. */
+  outlined?: NotesView;
   /** The notes of the bar being edited, where they were chosen; over everything else. */
   chosen?: BarNote[];
 }
@@ -118,6 +120,8 @@ export interface Cell {
   behindCapo: boolean;
   highlight: CellHighlight;
   target?: CellTarget;
+  /** Color of a ring around the note, which changes nothing else. Never with a `target`. */
+  outline?: string;
 }
 
 export interface FretboardModel {
@@ -203,7 +207,7 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
           degreesFrom(intervalRoot, intervalKeyId(fb, opts.songKeyId), fb.preferFlats).degrees.map((d) => [d.pc, d]),
         );
   // The interval peek takes the place of all other color, the backing track's included.
-  const { target, sounding, chosen } = peekRoot === null ? opts : {};
+  const { target, sounding, outlined, chosen } = peekRoot === null ? opts : {};
   const selectedMap = new Map<string, Fretboard['selectedNotes'][number]>();
   for (const n of fb.selectedNotes) selectedMap.set(`${n.stringIndex}:${n.fret}`, n);
 
@@ -294,6 +298,10 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
           ? peekHighlight(degree)
           : computeHighlight(si, fret, pc, activeKeySet, chordHit, selectedMap, refine ? null : intervalRole);
 
+      const over = behindCapo
+        ? undefined
+        : (cellChosen(chosen, si, fret) ?? cellTarget(target, pc, fret) ?? cellSounding(sounding, pc, fret));
+
       cells.push({
         stringIndex: si,
         fret,
@@ -304,9 +312,8 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
         y,
         behindCapo,
         highlight,
-        target: behindCapo
-          ? undefined
-          : (cellChosen(chosen, si, fret) ?? cellTarget(target, pc, fret) ?? cellSounding(sounding, pc, fret)),
+        target: over,
+        outline: behindCapo || over ? undefined : degreeIn(outlined, pc, fret)?.color,
       });
     }
   }

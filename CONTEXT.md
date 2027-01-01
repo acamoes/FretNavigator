@@ -84,6 +84,11 @@ Showing on the fretboard that is playing every note of the chord sounding, paler
 than the target notes.
 _Avoid_: fretboard chords (those are chosen by hand and don't play)
 
+**Highlighting the notes**:
+Ringing every note of the chord sounding, on the fretboard that is playing, without
+covering what the note already shows.
+_Avoid_: following the chord (that colors them in and names their degrees)
+
 ### Chord boxes
 
 **Position**:

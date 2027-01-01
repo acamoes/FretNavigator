@@ -23,8 +23,6 @@ const STEPS: Record<number, { label: string; title: string }> = {
 export function KeyTable({ keyId, variant = 'screen' }: Props) {
   const summary = keySummary(keyId);
   if (!summary) return null;
-  // On paper the column would push the diagrams from beside the table to below it.
-  const tones = variant === 'screen';
 
   return (
     <div className={`key-table key-table--${variant}`}>
@@ -55,7 +53,7 @@ export function KeyTable({ keyId, variant = 'screen' }: Props) {
                   <th>Degree</th>
                   <th>Quality</th>
                   <th>Chord</th>
-                  {tones && <th>Notes</th>}
+                  <th>Notes</th>
                   <th>7th</th>
                   <th>Function</th>
                 </tr>
@@ -68,17 +66,18 @@ export function KeyTable({ keyId, variant = 'screen' }: Props) {
                       <span className={`quality-tag quality-tag--${c.quality.toLowerCase()}`}>{c.quality}</span>
                     </td>
                     <td className="key-table__chord">{c.triadName}</td>
-                    {tones && (
-                      <td>
-                        <span className="key-table__tones">
-                          {c.triadNotes.map((n) => (
-                            <span className="note-tag" key={n}>
-                              {n}
-                            </span>
-                          ))}
+                    <td>
+                      <span className="key-table__tones">
+                        {c.triadNotes.map((n) => (
+                          <span className="note-tag" key={n}>
+                            {n}
+                          </span>
+                        ))}
+                        <span className="note-tag note-tag--seventh" title={`The 7th, in ${c.seventhName}`}>
+                          {c.seventhNote}
                         </span>
-                      </td>
-                    )}
+                      </span>
+                    </td>
                     <td className="key-table__chord" title={c.seventhNotes}>
                       {c.seventhName}
                       {c.isDominant && (
@@ -97,7 +96,7 @@ export function KeyTable({ keyId, variant = 'screen' }: Props) {
             </table>
           </div>
 
-          {/* How to play each degree: two rows, as tall as the table beside them. */}
+          {/* How to play each degree: as tall as the table beside them, in two rows or, on paper, three. */}
           <div className="key-table__shapes">
             {summary.chords.map((c) => {
               const shape = chordShape(c.triadId);

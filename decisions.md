@@ -912,3 +912,30 @@ fretboard. The chord is read from the notes; playing and target notes stay as in
 **Consequences.** The key table gave its last column back and gained one with each chord's
 notes, on screen only: on paper it would push the diagrams below the table (#28). Its key
 line shows the step between notes. A song of more than four bars needs more fretboards.
+
+## 33. Highlight notes: only a ring (adds to #31's Follow chord)
+**2027-01-01 · Accepted**
+
+**Context.** Follow chord paints the notes of the chord sounding and labels their degrees,
+which hides the pins, fretboard chords and key colors under them.
+
+**Decision.** A second switch, **Highlight notes**, that only rings those notes in their
+degree's color, on the same frets. It is `Cell.outline`, apart from `Cell.target`, since it
+replaces nothing. Target notes and Follow chord have a ring of their own, so a note they
+are on gets no second one: with both switches on, Follow chord is what shows.
+
+**Consequences.** Off by default and not saved, like Follow chord.
+
+## 34. The key table's notes, with the 7th, on paper too (amends #28 and #32)
+**2027-01-01 · Accepted**
+
+**Context.** #32 kept the Notes column off the report, since it pushed the diagrams from
+beside the table to below it. It is wanted there as well, and with the 7th.
+
+**Decision.** The column is in both. After the triad's notes comes the one its seventh
+chord adds, in the 7th's purple but paler than the **Dom** tag, which means something else.
+On paper the columns are closer together and the diagrams go in rows of three instead of
+four: narrower, and still as tall as the table.
+
+**Consequences.** The widest keys (G# harmonic minor, with its F##) just fit beside the
+diagrams on A4. Another column would not.

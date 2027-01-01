@@ -186,6 +186,21 @@ describe('target notes on the fretboard', () => {
     expect(at(0)[0].target!.fill).not.toBe(DEGREE_COLORS[0].color);
   });
 
+  it('can be just ringed while their chord sounds, with everything else as it was', () => {
+    const fb = createFretboard({ selectedNotes: [{ stringIndex: 1, fret: 0, style: DEFAULT_NOTE_STYLE }] });
+    const plain = buildFretboardModel(fb);
+    const outlined = { notes: [third], frets: { from: 0, to: 5 } };
+    const { cells } = buildFretboardModel(fb, { outlined });
+    const ringed = cells.filter((c) => c.outline);
+    expect(ringed.length).toBeGreaterThan(0);
+    expect(ringed.every((c) => c.pc === 9 && c.fret <= 5 && c.outline === DEGREE_COLORS[2].color)).toBe(true);
+    expect(cells.map(({ outline: _, ...c }) => c)).toEqual(plain.cells.map(({ outline: _, ...c }) => c));
+    // What is drawn over the note has a ring of its own.
+    const over = buildFretboardModel(fb, { outlined, target: view }).cells;
+    expect(over.some((c) => c.outline)).toBe(false);
+    expect(buildFretboardModel(fb, { outlined, peekRoot: 0 }).cells.some((c) => c.outline)).toBe(false);
+  });
+
   it('give way to the notes chosen for the bar being edited, which are only where they were put', () => {
     const at = { stringIndex: 1, fret: 0, midi: 45, pc: 9, note: 'A' };
     const chosen = (note: object) =>

@@ -28,6 +28,8 @@ interface PlayerState {
   lead: Lead;
   /** Show the notes of the chord sounding, besides the target notes. */
   follow: boolean;
+  /** Ring the notes of the chord sounding, leaving what each one shows as it is. */
+  highlight: boolean;
   /** Where the notes to play show; null = the whole neck. */
   frets: FretRange | null;
 }
@@ -44,6 +46,7 @@ export const usePlayer = create<PlayerState>()(() => ({
   metronome: 'beats',
   lead: DEFAULT_LEAD,
   follow: false,
+  highlight: false,
   frets: null,
 }));
 
