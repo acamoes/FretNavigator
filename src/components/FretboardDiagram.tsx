@@ -25,6 +25,8 @@ interface Props {
   refine?: BuildOptions['refine'];
   /** Target notes to show over everything else while the backing track plays. */
   target?: BuildOptions['target'];
+  /** Notes of the chord it is on, shown under the target notes. */
+  sounding?: BuildOptions['sounding'];
 }
 
 /** SVG paths for an N-color pie centered at (cx, cy), starting at the top. */
@@ -73,6 +75,7 @@ export function FretboardDiagram({
   focusedChordIndex,
   refine,
   target,
+  sounding,
 }: Props) {
   const model = buildFretboardModel(fretboard, {
     focusedChordIndex,
@@ -80,6 +83,7 @@ export function FretboardDiagram({
     songKeyId,
     peekRoot: peek?.peekRoot,
     target,
+    sounding,
   });
   const interactive = !!onCellClick;
   const svgRef = useRef<SVGSVGElement>(null);

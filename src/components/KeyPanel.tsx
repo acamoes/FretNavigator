@@ -32,13 +32,13 @@ export function KeyPanel({ board, chords }: Props) {
   /** A degree's cell in the Order column: the bars it is in, and + for one more. */
   const orderCell = (degree: number) => (
     <span className="order">
-      {bars.map((bar, i) =>
-        bar.degree === degree ? (
+      {chords.map((chord, i) =>
+        chord.degree === degree ? (
           <button
             key={i}
             type="button"
             className={`order__bar${i === playingBar ? ' order__bar--playing' : ''}`}
-            title={`Bar ${i + 1}: options`}
+            title={chord.outside ? `Bar ${i + 1} (${chord.name}): options` : `Bar ${i + 1}: options`}
             aria-pressed={i === selectedBar}
             onClick={() => setSelectedBar(i === selectedBar ? null : i)}
           >

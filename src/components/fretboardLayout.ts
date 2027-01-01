@@ -71,19 +71,27 @@ export interface BuildOptions {
   songKeyId?: string;
   /** Target notes of the backing track, to show over everything else for now. */
   target?: TargetView;
+  /** The notes of the chord the backing track is on, over everything but the targets. */
+  sounding?: NotesView;
 }
 
-/** The notes to land on in a chord, and whether it is about to sound or just did. */
-export interface TargetView {
+/** Notes to show between two frets, both included; null = on the whole neck. */
+export interface NotesView {
   notes: Degree[];
-  phase: 'coming' | 'landed';
-  /** Show them only between these frets, both included; null = the whole neck. */
   frets: { from: number; to: number } | null;
 }
 
-/** A target note on a position: drawn on top of whatever the position shows. */
-export interface CellTarget {
+/** The notes to land on in a chord, and whether it is about to sound or just did. */
+export interface TargetView extends NotesView {
   phase: 'coming' | 'landed';
+}
+
+/**
+ * A note of the backing track on a position, drawn on top of whatever the position
+ * shows: a target, or just part of the chord sounding.
+ */
+export interface CellTarget {
+  phase: 'coming' | 'landed' | 'sounding';
   /** Its degree in the chord ("b3") and its name. */
   label: string;
   note: string;
@@ -127,6 +135,15 @@ function fretLineX(fret: number): number {
 function noteX(fret: number): number {
   if (fret === 0) return GEOM.marginLeft - GEOM.fretWidth * 0.5;
   return fretLineX(fret) - GEOM.fretWidth * 0.5;
+}
+
+/** A color mixed with white, down to `amount` (0..1) of it. */
+function tint(hex: string, amount: number): string {
+  const channel = (i: number) => {
+    const value = Math.round(255 - (255 - parseInt(hex.slice(i, i + 2), 16)) * amount);
+    return value.toString(16).padStart(2, '0');
+  };
+  return `#${channel(1)}${channel(3)}${channel(5)}`;
 }
 
 export function pickTextColor(bg: string): string {
@@ -181,8 +198,8 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
       : new Map(
           degreesFrom(intervalRoot, intervalKeyId(fb, opts.songKeyId), fb.preferFlats).degrees.map((d) => [d.pc, d]),
         );
-  // The interval peek takes the place of all other color, targets included.
-  const target = peekRoot === null ? opts.target : undefined;
+  // The interval peek takes the place of all other color, the backing track's included.
+  const { target, sounding } = peekRoot === null ? opts : {};
   const selectedMap = new Map<string, Fretboard['selectedNotes'][number]>();
   for (const n of fb.selectedNotes) selectedMap.set(`${n.stringIndex}:${n.fret}`, n);
 
@@ -283,7 +300,7 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
         y,
         behindCapo,
         highlight,
-        target: target && !behindCapo ? cellTarget(target, pc, fret) : undefined,
+        target: behindCapo ? undefined : (cellTarget(target, pc, fret) ?? cellSounding(sounding, pc, fret)),
       });
     }
   }
@@ -355,15 +372,28 @@ function peekHighlight(degree: Degree | undefined): CellHighlight {
   return { layer: 'interval', fill: color, stroke, textColor: pickTextColor(color), bold: true };
 }
 
+function degreeIn(view: NotesView | undefined, pc: PitchClass, fret: number): Degree | undefined {
+  if (!view || (view.frets && (fret < view.frets.from || fret > view.frets.to))) return undefined;
+  return view.notes.find((d) => d.pc === pc);
+}
+
 /** Before the chord arrives, an open ring in its degree's color; as it does, filled in. */
-function cellTarget({ notes, phase, frets }: TargetView, pc: PitchClass, fret: number): CellTarget | undefined {
-  if (frets && (fret < frets.from || fret > frets.to)) return undefined;
-  const degree = notes.find((d) => d.pc === pc);
-  if (!degree) return undefined;
+function cellTarget(target: TargetView | undefined, pc: PitchClass, fret: number): CellTarget | undefined {
+  const degree = degreeIn(target, pc, fret);
+  if (!target || !degree) return undefined;
+  const { phase } = target;
   const { label, note, color, stroke } = degree;
   return phase === 'coming'
     ? { phase, label, note, fill: '#ffffff', stroke: color, textColor: stroke }
     : { phase, label, note, fill: color, stroke, textColor: pickTextColor(color) };
+}
+
+/** A pale wash of its degree's color, so a target still stands out among them. */
+function cellSounding(sounding: NotesView | undefined, pc: PitchClass, fret: number): CellTarget | undefined {
+  const degree = degreeIn(sounding, pc, fret);
+  if (!degree) return undefined;
+  const { label, note, color, stroke } = degree;
+  return { phase: 'sounding', label, note, fill: tint(color, 0.28), stroke: color, textColor: stroke };
 }
 
 function computeHighlight(

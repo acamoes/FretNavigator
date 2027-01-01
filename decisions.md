@@ -827,3 +827,48 @@ are labelled **Chords** (`CONTEXT.md`: fretboard chords); their data is unchange
 Pentatonic and blues keys build no chords, so they hide the progression without deleting
 it. The Order column's buttons are as low as the quality tags, because the diagrams are
 sized to the table's height (#28). On a phone, the player hides its settings while it plays.
+
+## 31. Practising with the backing track (amends #30)
+**2027-01-01 · Accepted**
+
+**Context.** The backing track (#30) played the whole progression at three speeds, with
+chords of the key only. Practising a hard change meant waiting for it to come round, and
+Am–G–F–E or a blues couldn't be written at all.
+
+**Decision.** Tools for practising, and any chord in a bar.
+
+- *Outside chords are a distance from the tonic and a type* (`ProgressionBar.outside`),
+  not a chord id, so they move with the key like the degrees. The bar keeps its degree,
+  to go back to. Their letter comes from the degree they are usually heard as (Bb is a
+  lowered 7th in C), or from a neighbour when that would give Fb or Bbb.
+- *Over an outside chord, its own notes come first and the key fills the rest*
+  (`degreesOver`): over E in A minor the 7th is D and the 9th is F. A sus chord has no
+  3rd, so the 3rd as a target is the note suspended in its place.
+- *Only types with a fingering* (`SHAPED_CHORD_TYPES`): the rest couldn't be played.
+- *The loop has one rule*: its last bar goes back to its first (`barAfter`). Starting
+  before it therefore runs into it, which is how you practise a change. What comes
+  before its first bar is its last, so targets depend on the loop, but only in the
+  player; the editor shows the progression as written.
+- *A jump waits for the bar to end.* At once would break the beat you are playing to.
+- *Speeding up never touches the speed chosen.* It is worked out from the rounds played
+  (`practiceSpeed`), stops at the song's tempo, and is gone on stop. The scheduler asks
+  for the tempo of a round, since the screen is a moment behind what is scheduled.
+- *Following the chord is paler than a target, and off by default*: the targets are the
+  exercise.
+- *Fingerings:* the song's chord grids first, since that is how you play it; the rest
+  move the hand least round the loop (`nearestShapes`, exact, not greedy: choosing bar by
+  bar, Eb–Bb–Cm–Ab climbed to the 11th fret). Open chords still win where they fit.
+- *Drums are synthesized*, unlike the guitars (#26): a kick is a falling sine and the rest
+  is noise, as the metronome already was. One beat, off by default.
+- *What is saved where:* swing and drums with the song; volumes and guitar with the
+  browser; the loop, speed, metronome and cue lead nowhere, as in #30. The loop is also
+  dropped on leaving the board.
+- *Space plays and stops*, except in fields, in the tab editor and on a button reached
+  with Tab. A note just clicked doesn't keep it, or Space would unpin it.
+  `:focus-visible` can't tell the two apart: Chrome turns it on as the key goes down.
+- *No `SCHEMA_VERSION` bump*: optional fields again, read by `normalizeProgression`.
+
+**Consequences.** The player has too many settings for one line, so those that change
+least are under **More**. An older copy of the app opens a board with outside chords but
+plays the degree's own chord instead, and drops them when it saves. Songs with barre
+chords sound different from before, since their positions are closer together.

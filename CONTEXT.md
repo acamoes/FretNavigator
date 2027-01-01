@@ -50,18 +50,38 @@ _Avoid_: dominant alone (that is the 5th degree's function, whatever its chord)
 
 **Progression**:
 The song's chords in the order they play, one per 4/4 bar, each a degree of the
-song's key; when the key changes, the chords change with it.
+song's key or an outside chord; when the key changes, the chords change with it.
 _Avoid_: sequence, order, chords (those shown on a fretboard are its chords)
+
+**Outside chord**:
+A chord of the progression that the key doesn't build: E7 in A minor, Bb in C major.
+It is placed by its distance from the tonic, so it moves with the key too.
+_Avoid_: borrowed chord (only some are), chromatic chord, custom chord
 
 **Backing track**:
 The progression played on a loop, for playing over.
 _Avoid_: playback, accompaniment
+
+**Loop**:
+The bars of the progression that repeat: all of them, or a stretch chosen to
+practise. Once through it is a round.
+_Avoid_: section (that is a fretboard, tab or chord grid of the board), selection
+
+**Practice speed**:
+How fast the backing track plays, as a share of the song's tempo, which it never
+changes. Speeding up raises it as the loop goes round.
+_Avoid_: tempo, BPM (those are the song's)
 
 **Target note**:
 The note to land on when the chord changes, named by its degree in the chord that
 is coming (F's 5th, on the way from C to F), not in the key or the chord still
 sounding.
 _Avoid_: goal note, "the 5th" without saying whose
+
+**Following the chord**:
+Showing on the fretboards every note of the chord sounding, paler than the target
+notes.
+_Avoid_: fretboard chords (those are chosen by hand and don't play)
 
 ### Chord boxes
 

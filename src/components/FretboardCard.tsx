@@ -46,8 +46,8 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
   // Transient: the note being held down to see the intervals from it.
   const peek = useHoldPeek();
 
-  // Transient: what to land on next, while the backing track plays.
-  const target = useTargetNotes(board);
+  // Transient: what to land on next, and the chord sounding, while the backing track plays.
+  const { target, sounding } = useTargetNotes(board);
 
   const { guitar, setGuitar } = useAudioSettings();
   const sound = useGuitarSound(playing, guitar);
@@ -273,6 +273,7 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
             focusedChordIndex={focusedChordIndex}
             refine={refining ? { chordIndex: refiningChordIndex!, keepKeys: new Set(keepDraft) } : undefined}
             target={target}
+            sounding={sounding}
           />
         </div>
       </div>

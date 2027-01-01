@@ -4,8 +4,8 @@
  * the interval peek, Intervals mode and the interval brush, so they agree.
  */
 
-import { parseChordId } from './chords';
-import { keySummary } from './harmony';
+import { ChordType, parseChordId } from './chords';
+import { keySummary, LETTERS, spellWithLetter } from './harmony';
 import { DEGREE_COLORS, INTERVALS } from './intervals';
 import { mod12, noteName, PitchClass } from './notes';
 import { getScaleType, parseKeyId } from './scales';
@@ -73,6 +73,51 @@ export function degreesFrom(root: PitchClass, keyId: string | null, preferFlats 
     inKey,
     quality: key && inKey ? qualityOf(root, keyId!, semitones) : null,
   };
+}
+
+/** Which step up from its root each of a chord's notes is: its 3rd is 2 steps up. */
+const STEP_OF_SEMITONE = [0, 1, 1, 2, 2, 3, 4, 4, 4, 5, 6, 6];
+
+function stepOf(semitone: number, type: ChordType): number {
+  // A diminished 7th sounds like a 6th, but it is the chord's 7th.
+  return type.id === 'dim7' && semitone === 9 ? 6 : STEP_OF_SEMITONE[semitone];
+}
+
+/** The note `steps` letters above a spelled one, in plain names rather than double accidentals. */
+function spellAbove(root: string, steps: number, pc: PitchClass): string {
+  const name = spellWithLetter(LETTERS.indexOf(root[0]) + steps, pc);
+  return name.length > 2 ? noteName(pc, root.includes('b')) : name;
+}
+
+/**
+ * The seven notes to think of over a chord, from its root up: the chord's own, and
+ * the key's on the steps it doesn't have. `degree` is the one the chord stands on and
+ * `rootName` how its root is spelled; over a chord the key builds, all seven are the key's.
+ * `keyNotes` are those of a seven-note key, from its tonic up. `tones` are the chord's alone.
+ */
+export function degreesOver(
+  chordId: string,
+  degree: number,
+  rootName: string,
+  keyNotes: Pick<Degree, 'pc' | 'note'>[],
+): { degrees: Degree[]; tones: Degree[] } {
+  const { root, type } = parseChordId(chordId)!;
+  const own = new Map(type.intervals.map((semitone) => [stepOf(semitone, type), semitone]));
+
+  const degrees = MAJOR.map((natural, step): Degree => {
+    const inKey = keyNotes[(degree - 1 + step) % 7];
+    const semitone = own.get(step);
+    const pc = semitone === undefined ? inKey.pc : mod12(root + semitone);
+    const altered = mod12(pc - root - natural + 6) - 6;
+    const accidental = altered < 0 ? 'b'.repeat(-altered) : '#'.repeat(altered);
+    return {
+      pc,
+      label: step === 0 ? 'R' : `${accidental}${step + 1}`,
+      note: pc === inKey.pc ? inKey.note : spellAbove(rootName, step, pc),
+      ...DEGREE_COLORS[step],
+    };
+  });
+  return { degrees, tones: degrees.filter((_, step) => own.has(step)) };
 }
 
 function qualityOf(root: PitchClass, keyId: string, semitones: number[]): string | null {

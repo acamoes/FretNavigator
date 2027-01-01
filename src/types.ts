@@ -80,12 +80,25 @@ export interface StrummingPattern {
  */
 export type TargetId = 'root' | 'third' | 'fifth' | 'seventh' | 'guide' | 'ninth' | 'new';
 
+/**
+ * A chord the key doesn't build, e.g. E7 in A minor or Bb in C major. Its root is a
+ * distance from the tonic, so it moves with the key like the rest.
+ */
+export interface OutsideChord {
+  /** Semitones above the key's tonic, 0..11. */
+  root: number;
+  /** Chord type id, one of SHAPED_CHORD_TYPES (those with a fingering to play). */
+  type: string;
+}
+
 /** One 4/4 bar of the song's progression. */
 export interface ProgressionBar {
   /** Degree of the song's key, 1..7. The chord follows from it and the key. */
   degree: number;
   /** Play the degree's seventh chord instead of its triad. */
   seventh?: boolean;
+  /** Play this chord instead of the degree's, which the bar goes back to without it. */
+  outside?: OutsideChord;
   /** This bar's own target note; absent = the progression's. */
   target?: TargetId;
 }
@@ -95,6 +108,10 @@ export interface Progression {
   bars: ProgressionBar[];
   /** The target note of every bar that doesn't have its own. */
   target: TargetId;
+  /** Play the eighths long-short, as in blues and jazz, instead of even. */
+  swing?: boolean;
+  /** Add a drum beat to the backing track. */
+  drums?: boolean;
 }
 
 /** A muted note in a tab: the string is struck but damped, written "x". */

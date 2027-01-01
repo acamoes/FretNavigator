@@ -6,6 +6,8 @@
  *
  * Nothing is created or downloaded until audio mode is first used.
  */
+import type { Drum, Volumes } from './backing';
+import { hitDrum } from './drums';
 import { GuitarId, GUITARS, sampleFor } from './guitars';
 
 const URLS = import.meta.glob<string>('./samples/*/*.mp3', { eager: true, query: '?url', import: 'default' });
@@ -172,7 +174,7 @@ export function dampAll(): void {
   for (const stringIndex of [...ringing.keys()]) damp(ringing, stringIndex, rig.ctx.currentTime, 0.04);
 }
 
-/** The guitar and metronome of a backing track, played ahead of time on the audio clock. */
+/** The guitar, metronome and drums of a backing track, played ahead of time on the audio clock. */
 export interface Backing {
   /** The audio clock, in seconds: what notes are scheduled on. */
   now: () => number;
@@ -182,22 +184,28 @@ export interface Backing {
   /** Stop every string at a moment. */
   dampAt: (at: number) => void;
   click: (at: number, strong: boolean) => void;
+  drum: (drum: Drum, force: number, at: number) => void;
+  /** How loud each part is from now on. */
+  setVolumes: (volumes: Volumes) => void;
   /** Silence it, whatever is still scheduled included. */
   close: () => void;
 }
 
-/** Below the guitar you play, so target notes stand out over it. */
-const BACKING_LEVEL = 0.6;
-
-export function openBacking(): Backing {
+export function openBacking(volumes: Volumes): Backing {
   const { ctx, input } = getRig();
-  const level = new GainNode(ctx, { gain: BACKING_LEVEL });
+  const level = new GainNode(ctx);
   level.connect(input);
+  const part = (gain: number) => {
+    const node = new GainNode(ctx, { gain });
+    node.connect(level);
+    return node;
+  };
+  const parts = { guitar: part(volumes.guitar), metronome: part(volumes.metronome), drums: part(volumes.drums) };
   const strings: Strings = new Map();
   return {
     now: () => ctx.currentTime,
     heard: () => ctx.currentTime - (ctx.outputLatency || 0),
-    play: (id, note) => sound(strings, level, id, note),
+    play: (id, note) => sound(strings, parts.guitar, id, note),
     dampAt: (at) => {
       for (const stringIndex of [...strings.keys()]) damp(strings, stringIndex, at, 0.03);
     },
@@ -206,10 +214,18 @@ export function openBacking(): Backing {
       const gain = new GainNode(ctx, { gain: 0 });
       gain.gain.setValueAtTime(strong ? 0.5 : 0.3, at);
       gain.gain.setTargetAtTime(0, at + 0.004, 0.012);
-      tick.connect(gain).connect(level);
+      tick.connect(gain).connect(parts.metronome);
       tick.start(at);
       tick.stop(at + 0.12);
       tick.onended = () => gain.disconnect();
+    },
+    drum: (drum, force, at) => hitDrum(ctx, parts.drums, drum, force, at),
+    setVolumes: (next) => {
+      for (const name of Object.keys(parts) as (keyof Volumes)[]) {
+        if (next[name] === volumes[name]) continue;
+        parts[name].gain.setTargetAtTime(next[name], ctx.currentTime, 0.02); // a jump would click
+      }
+      volumes = next;
     },
     close: () => {
       level.gain.setTargetAtTime(0, ctx.currentTime, 0.03);

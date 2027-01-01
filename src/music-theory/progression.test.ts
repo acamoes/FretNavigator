@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { Progression, ProgressionBar, TargetId } from '../types';
-import { chordShape, keySummary, progressionChords, SCALE_TYPES, targetCue, TARGETS } from './index';
+import {
+  barAfter,
+  chordShape,
+  chordToneRoles,
+  keySummary,
+  Lead,
+  loopedBars,
+  progressionChords,
+  rootsInKey,
+  SCALE_TYPES,
+  SHAPED_CHORD_TYPES,
+  targetCue,
+  TARGETS,
+} from './index';
 
 const C_MAJOR = '0:major';
 const song = (degrees: (number | ProgressionBar)[], target: TargetId = 'third'): Progression => ({
@@ -90,9 +103,109 @@ describe('target notes', () => {
   });
 });
 
+describe('chords from outside the key', () => {
+  const out = (root: number, type: string): ProgressionBar => ({ degree: 1, outside: { root, type } });
+  const notes = (p: Progression, key: string) =>
+    progressionChords(p, key).map((c) => c.notes.map((n) => `${n.label}=${n.note}`).join(' '));
+
+  it('are spelled from the key, and move with it', () => {
+    // Am G F E, and C Bb F.
+    const andalusian = song([1, 7, 6, out(7, 'maj')]);
+    expect(names(andalusian, '9:minor')).toEqual(['Am', 'G', 'F', 'E']);
+    expect(names(andalusian, '2:minor')).toEqual(['Dm', 'C', 'Bb', 'A']);
+    expect(notes(andalusian, '9:minor')[3]).toBe('R=E 3=G# 5=B');
+    const rock = song([1, out(10, 'maj'), 4]);
+    expect(names(rock)).toEqual(['C', 'Bb', 'F']);
+    expect(names(rock, '4:major')).toEqual(['E', 'D', 'A']);
+    expect(notes(rock, C_MAJOR)[1]).toBe('R=Bb 3=D 5=F');
+  });
+
+  it('make a blues of three dominant 7ths', () => {
+    const blues = song([out(0, '7'), out(5, '7'), out(7, '7')], 'guide');
+    expect(names(blues, '9:major')).toEqual(['A7', 'D7', 'E7']);
+    expect(targets(blues, '9:major')).toEqual(['3=C# b7=G', '3=F# b7=C', '3=G# b7=D']);
+  });
+
+  it('stand on the degree their root belongs to', () => {
+    const at = (key: string, root: number) => progressionChords(song([out(root, 'maj')]), key)[0].degree;
+    expect(at(C_MAJOR, 10)).toBe(7);
+    expect(at('9:minor', 7)).toBe(5);
+    expect(at('9:minor', 10)).toBe(7);
+  });
+
+  it('take from the key the targets they do not have themselves', () => {
+    // E over A minor: its 7th is the key's D, its 9th the key's F.
+    expect(targets(song([out(7, 'maj')], 'seventh'), '9:minor')).toEqual(['b7=D']);
+    expect(targets(song([out(7, 'maj')], 'ninth'), '9:minor')).toEqual(['b9=F']);
+    expect(targets(song([5, out(7, 'maj')], 'new'), '9:minor')).toEqual(['b3=G', '3=G#']);
+  });
+
+  it('land on the suspended note where a sus chord has no 3rd', () => {
+    expect(targets(song([out(7, 'sus4'), out(7, 'sus2')]))).toEqual(['4=C', '2=A']);
+  });
+
+  it('can be any root and type in any key: playable, every note named once, every target there', () => {
+    // All of them in one long progression, each bar with its own target.
+    const roots = Array.from({ length: 12 }, (_, root) => root);
+    const all = song(
+      roots.flatMap((root) =>
+        SHAPED_CHORD_TYPES.flatMap((type) => TARGETS.map(({ id }) => ({ ...out(root, type), target: id }))),
+      ),
+    );
+    const sorted = (pcs: Iterable<number>) => [...pcs].sort((a, b) => a - b).join();
+    const wrong: string[] = [];
+    for (const scale of SCALE_TYPES.filter((s) => s.intervals.length === 7)) {
+      for (const tonic of roots) {
+        const chords = progressionChords(all, `${tonic}:${scale.id}`);
+        expect(chords).toHaveLength(all.bars.length);
+        for (const c of chords) {
+          const fine =
+            c.name.startsWith(c.notes[0].note) &&
+            sorted(c.notes.map((n) => n.pc)) === sorted(chordToneRoles(c.chordId).keys()) &&
+            (c.targetId === 'new' || c.targets.length > 0) &&
+            c.targets.every((t) => /^(R|[b#]{0,2}[1-9])$/.test(t.label));
+          if (!fine) wrong.push(`${tonic}:${scale.id} ${c.name} ${c.targetId}`);
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+    for (const { outside } of all.bars) expect(chordShape(`${outside!.root}:${outside!.type}`)).not.toBeNull();
+  });
+
+  it('offer all twelve roots, the key’s own by their names', () => {
+    expect(rootsInKey(C_MAJOR).map((r) => r.name).join(' ')).toBe('C Db D Eb E F F# G Ab A Bb B');
+    expect(rootsInKey('9:minor').map((r) => r.name).join(' ')).toBe('A Bb B C C# D D# E F F# G G#');
+    expect(rootsInKey('1:major').find((r) => r.root === 3)!.name).toBe('E'); // not Fb
+    expect(rootsInKey('0:blues')).toEqual([]);
+  });
+});
+
+describe('looping some of the bars', () => {
+  it('goes from the last of them back to the first, and to the next bar otherwise', () => {
+    const loop = { from: 2, to: 3 };
+    expect([0, 1, 2, 3, 4, 5].map((bar) => barAfter(bar, 6, loop))).toEqual([1, 2, 3, 2, 5, 0]);
+  });
+
+  it('keeps to the bars there are', () => {
+    expect(loopedBars(null, 4)).toEqual({ from: 0, to: 3 });
+    expect(loopedBars({ from: 1, to: 9 }, 4)).toEqual({ from: 1, to: 3 });
+    expect(loopedBars({ from: 6, to: 9 }, 4)).toEqual({ from: 0, to: 3 });
+  });
+
+  it('makes the last bar of the loop the one before its first', () => {
+    const p = song([1, 4, 5, 1], 'new');
+    const looped = (loop: { from: number; to: number } | null) =>
+      progressionChords(p, C_MAJOR, loop).map((c) => c.targets.map((t) => t.note).join(' '));
+    expect(looped(null)[1]).toBe('F A'); // after C
+    expect(looped({ from: 1, to: 2 })[1]).toBe('F A C'); // after G
+    expect(progressionChords(p, C_MAJOR, { from: 1, to: 1 })[1].changes).toBe(false);
+  });
+});
+
 describe('when targets show', () => {
   const chords = progressionChords(song([1, 1, 4, 5]), C_MAJOR);
-  const cue = (bar: number, beat: number, opening = false, of = chords) => targetCue(of, { bar, beat, opening });
+  const cue = (bar: number, beat: number, opening = false, of = chords, next = (bar + 1) % of.length, lead?: Lead) =>
+    targetCue(of, { bar, beat, opening, next, round: 0 }, lead);
 
   it('for two beats before the chord, and on its first', () => {
     expect(cue(1, 1)).toBeNull();
@@ -100,6 +213,19 @@ describe('when targets show', () => {
     expect(cue(1, 3)).toEqual({ bar: 2, phase: 'coming' });
     expect(cue(2, 0)).toEqual({ bar: 2, phase: 'landed' });
     expect(cue(2, 1)).toBeNull();
+  });
+
+  it('sooner or later than that, if asked', () => {
+    const coming = (lead: Lead) => [0, 1, 2, 3].map((beat) => cue(1, beat, false, chords, 2, lead)?.phase);
+    expect(coming(1)).toEqual([undefined, undefined, undefined, 'coming']);
+    expect(coming(2)).toEqual([undefined, undefined, 'coming', 'coming']);
+    expect(coming(3)).toEqual([undefined, 'coming', 'coming', 'coming']);
+  });
+
+  it('for the bar jumped to, whichever it is', () => {
+    expect(cue(3, 2, false, chords, 1)).toEqual({ bar: 1, phase: 'coming' });
+    expect(cue(0, 3, false, chords, 1)).toBeNull(); // C to C
+    expect(cue(1, 0, true)).toEqual({ bar: 1, phase: 'landed' });
   });
 
   it('not when the next bar repeats this one', () => {
@@ -132,6 +258,6 @@ describe('when targets show', () => {
 
   it('never when stopped', () => {
     expect(targetCue(chords, null)).toBeNull();
-    expect(targetCue([], { bar: 0, beat: 0, opening: true })).toBeNull();
+    expect(targetCue([], { bar: 0, beat: 0, opening: true, next: 0, round: 0 })).toBeNull();
   });
 });

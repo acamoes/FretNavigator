@@ -31,7 +31,7 @@ export const CHORD_WINDOW = 4;
 /** Highest first fret of a window, so it still ends on a 24-fret neck. */
 export const MAX_BASE_FRET = 25 - CHORD_WINDOW;
 
-/** The chord types this module can draw, in picker order. */
+/** The chord types this module can draw, in picker order. Also those a progression can play. */
 export const SHAPED_CHORD_TYPES = [
   'maj',
   'min',
@@ -226,6 +226,42 @@ export function inferBarre(frets: (number | null)[]): ChordShape['barre'] {
   if (to - from + 1 < 5) return undefined;
   const held = frets.slice(from, to + 1).every((f) => f !== null && f > 0);
   return held ? { fret, from, to } : undefined;
+}
+
+/**
+ * One position per chord of a loop, out of those each can be played in: the ones that
+ * move the hand least from chord to chord, last back to first included, and the
+ * lowest of those. A chord with a single option keeps it, and the rest settle around it.
+ */
+export function nearestShapes(options: ChordShape[][]): (ChordShape | null)[] {
+  /** The best way from a given first shape to each shape of the chord reached so far. */
+  interface Route {
+    cost: number;
+    shapes: (ChordShape | null)[];
+    last: ChordShape;
+  }
+  const move = (a: ChordShape, b: ChordShape) => Math.abs(a.baseFret - b.baseFret);
+  // Too little to ever outweigh moving the hand by a fret.
+  const height = (s: ChordShape) => s.baseFret / 1000;
+  const cheapest = (routes: Route[]) => routes.reduce((a, b) => (b.cost < a.cost ? b : a));
+
+  const start = options.findIndex((o) => o.length > 0);
+  if (start < 0) return options.map(() => null);
+
+  const loops = options[start].map((first): Route => {
+    let routes: Route[] = [{ cost: height(first), shapes: [...Array(start).fill(null), first], last: first }];
+    for (const choices of options.slice(start + 1)) {
+      routes =
+        choices.length === 0
+          ? routes.map((r) => ({ ...r, shapes: [...r.shapes, null] }))
+          : choices.map((shape) => {
+              const from = cheapest(routes.map((r) => ({ ...r, cost: r.cost + move(r.last, shape) })));
+              return { cost: from.cost + height(shape), shapes: [...from.shapes, shape], last: shape };
+            });
+    }
+    return cheapest(routes.map((r) => ({ ...r, cost: r.cost + move(r.last, first) })));
+  });
+  return cheapest(loops).shapes;
 }
 
 /** The lowest position for a chord, or null if there is no shape for it. */

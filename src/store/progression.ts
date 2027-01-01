@@ -5,8 +5,8 @@ import type { Progression, ProgressionBar } from '../types';
 
 /** Add a bar on a degree at the end; the first one starts the progression. */
 export function addBar(progression: Progression | undefined, degree: number): Progression {
-  const { bars, target } = progression ?? { bars: [], target: DEFAULT_TARGET };
-  return bars.length >= MAX_BARS ? { bars, target } : { target, bars: [...bars, { degree }] };
+  const p = progression ?? { bars: [], target: DEFAULT_TARGET };
+  return p.bars.length >= MAX_BARS ? p : { ...p, bars: [...p.bars, { degree }] };
 }
 
 export function patchBar(progression: Progression, index: number, patch: Partial<ProgressionBar>): Progression {

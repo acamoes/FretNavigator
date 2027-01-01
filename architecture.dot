@@ -46,7 +46,7 @@ digraph FretNavigator {
     kp    [label="KeyPanel.tsx\nsong key picker"];
     kt    [label="KeyTable.tsx\nnotes + diatonic chords\n(shared)"];
     pe    [label="ProgressionEditor.tsx\n+ ProgressionStrip"];
-    pb    [label="PlayerBar.tsx\nbacking track controls"];
+    pb    [label="PlayerBar.tsx\n+ PlayerBars · PlayerSettings\nbacking track controls"];
     bp    [label="audio/backingPlayer.ts\nloops the progression"];
     cd    [label="ChordDiagram.tsx\nchord box SVG"];
     cc    [label="ChordsCard.tsx\nchord grid editor"];

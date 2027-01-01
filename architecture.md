@@ -37,11 +37,14 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `Dashboard.tsx` | List of boards (create / open / duplicate / delete; per-board export, **Export all**, and one Import that takes either file shape). |
 | `BoardView.tsx` | Edit one board: name/description, `StrummingEditor`, `KeyPanel`, the ordered list of **sections** (`FretboardCard` / `TabCard`), "+ Add fretboard" / "+ Add tab". |
 | `KeyPanel.tsx` | Board-level song-key picker + "Apply to all fretboards"; hosts `KeyTable`, with the progression's Order column, and `ProgressionEditor`. |
-| `ProgressionEditor.tsx` | The progression under the key table: `ProgressionStrip` plus the options of the clicked bar (triad / 7th, own target note, move, remove). |
+| `ProgressionEditor.tsx` | The progression under the key table: `ProgressionStrip` plus the options of the clicked bar (triad / 7th / any other chord, own target note, move, remove). |
 | `ProgressionStrip.tsx` / `TargetTags.tsx` | Pure render of the editor's bars and of their target notes. |
-| `PlayerBar.tsx` | Backing track controls stuck to the bottom of the screen: play, every bar with its chord's notes (sounding, coming, target notes), common target note, frets, speed, metronome. |
+| `PlayerBar.tsx` | The backing track's bar, stuck to the bottom of the screen: play / stop, and what to play (chords, fingerings, speed) for `useBackingTrack`. |
+| `PlayerBars.tsx` | Every bar with its chord's notes: sounding, coming, target notes, out of the loop. Clicking one plays from it. |
+| `PlayerSettings.tsx` | The player's settings: target note, frets, loop, speed and following the chord on one line; cue lead, speed up, metronome, guitar, drums, swing and volumes under **More**. |
 | `useBackingTrack.ts` | Hook that loads the guitar, runs `playBacking` and reports the beat to `usePlayer`. |
-| `useTargetNotes.ts` | Hooks: a board's progression as chords, and the target notes to show right now. |
+| `useTargetNotes.ts` | Hooks: a board's progression as chords (as written, or as it loops), and the target and sounding notes to show right now. |
+| `useSpaceKey.ts` / `useWakeLock.ts` | Hooks for the player: Space plays and stops unless something else needs it; the screen stays on while it plays. |
 | `KeyTable.tsx` | Pure render of a key's notes + diatonic chords/degrees, with a chord diagram per degree (editor + report). |
 | `ChordDiagram.tsx` | Pure SVG chord box (fingering grid, X/O, barre, "5fr" label); optional click handlers make the grid editable (manual chords). |
 | `FretboardCard.tsx` | One interactive fretboard section: controls + diagram + brush; owns transient local state (chord focus/refine). |
@@ -64,17 +67,17 @@ layer (`src/store/`), which persists locally — there is no network tier.
 ### Pure logic (no React, unit-tested)
 | File | Role |
 | --- | --- |
-| `src/components/fretboardLayout.ts` | The **heart**: `buildFretboardModel()` turns a `Fretboard` into geometry + a per-cell highlight model (priority `manual > chord > key > interval > plain`). Also `pitchClassAt` (the note heard at a position, capo included), `strumPath` (notes a drag passes over), `effectiveRootNote`, `intervalKeyId` (the key intervals are read in), `computeHighlight`, `GEOM`. Target notes are a separate `Cell.target`, drawn over the highlight. (Lives in `components/` but is pure.) |
+| `src/components/fretboardLayout.ts` | The **heart**: `buildFretboardModel()` turns a `Fretboard` into geometry + a per-cell highlight model (priority `manual > chord > key > interval > plain`). Also `pitchClassAt` (the note heard at a position, capo included), `strumPath` (notes a drag passes over), `effectiveRootNote`, `intervalKeyId` (the key intervals are read in), `computeHighlight`, `GEOM`. The backing track's notes (targets, and the chord sounding) are a separate `Cell.target`, drawn over the highlight. (Lives in `components/` but is pure.) |
 | `src/music-theory/notes.ts` | Pitch classes 0–11, note naming, `mod12`. |
 | `src/music-theory/intervals.ts` | Interval labels + the one interval color convention (a color per degree; altered notes share it). |
 | `src/music-theory/scales.ts` | Scale/key formulas, `parseKeyId`. |
 | `src/music-theory/chords.ts` | Chord formulas, `chordToneRoles`, `parseChordId`, `chordDisplayName`. |
 | `src/music-theory/harmony.ts` | `keySummary()`: a key's letter-spelled notes + its diatonic triads/sevenths with roman numerals and qualities. |
-| `src/music-theory/degrees.ts` | `degreesFrom()`: a key's notes as degrees from any root (label, name, color) and whether that root is major or minor there; the major scale without a key. Shared by the interval peek, Intervals mode and the interval brush. |
-| `src/components/chordBox.ts` | What a chord box draws and is called (`chordBoxShape`/`chordBoxName`, catalog or manual), and the manual edits (`toggleFret`, `toggleString`, `setStartFret`). Shared by `ChordsCard` and the report. (Lives in `components/` but is pure.) |
+| `src/music-theory/degrees.ts` | `degreesFrom()`: a key's notes as degrees from any root (label, name, color) and whether that root is major or minor there; the major scale without a key. Shared by the interval peek, Intervals mode and the interval brush. `degreesOver()`: the seven notes over a chord of the progression, in the key or not. |
+| `src/components/chordBox.ts` | What a chord box draws and is called (`chordBoxShape`/`chordBoxName`, catalog or manual), and the manual edits (`toggleFret`, `toggleString`, `setStartFret`). `gridShape`: how the song's chord grids play a chord, for the backing track. Shared by `ChordsCard` and the report. (Lives in `components/` but is pure.) |
 | `src/components/tabEdits.ts` | Pure tab edits: `toggleTie` (slur / slide to the next note; setting one moves the cursor on and appends a column at the end). Used by `TabCard`. (Lives in `components/` but is pure.) |
-| `src/music-theory/progression.ts` | `progressionChords()`: a progression's degrees as chords of the key, with each bar's notes and target notes; `targetCue()`: which bar's targets show on a given beat; `TARGETS`. |
-| `src/music-theory/chordShapes.ts` | `chordShapes()`: curated guitar fingerings — every position of each chord, 15 chord types, standard tuning; `inferBarre()` for hand-drawn fingerings. |
+| `src/music-theory/progression.ts` | `progressionChords()`: a progression's degrees as chords of the key, with each bar's notes and target notes; `rootsInKey()`: the twelve roots an outside chord can have, spelled; `loopedBars()` / `barAfter()`: which bars loop and what follows each; `targetCue()`: which bar's targets show on a given beat; `TARGETS`. |
+| `src/music-theory/chordShapes.ts` | `chordShapes()`: curated guitar fingerings — every position of each chord, 15 chord types, standard tuning; `nearestShapes()`: the positions of a loop that move the hand least; `inferBarre()` for hand-drawn fingerings. |
 | `src/music-theory/fretboard.ts` | `TUNINGS` (6-string, grouped by `TUNING_FAMILIES`), `getTuning`, `pitchAt` (string+fret → pitch), `openStringMidi` (a string's octave), `soundingFret` (capo), inlay dots. |
 | `src/music-theory/index.ts` | Barrel re-exporting the nine music-theory modules above. |
 
@@ -82,17 +85,18 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | File | Role |
 | --- | --- |
 | `guitars.ts` | The recorded guitars and `sampleFor` (which recording plays a note, at what rate). Pure. |
-| `guitarPlayer.ts` | Web Audio player: `loadGuitar`, `pluck`, `dampAll`, `holdAudioDevice`, and `openBacking` (a second guitar with its own strings, plus the metronome). One guitar to play for the whole app; nothing is created or downloaded before audio mode is used. No React. |
-| `backing.ts` | How the backing track is strummed: which strings each strum of the pattern hits, how hard, in what order (`strokes`), and the tempo played. Pure. |
-| `backingPlayer.ts` | `playBacking`: count-in and loop, scheduled ahead on the audio clock; reads the song afresh for every strum. No React. |
+| `guitarPlayer.ts` | Web Audio player: `loadGuitar`, `pluck`, `dampAll`, `holdAudioDevice`, and `openBacking` (a second guitar with its own strings, plus the metronome and drums, each with its volume). One guitar to play for the whole app; nothing is created or downloaded before audio mode is used. No React. |
+| `drums.ts` | `hitDrum`: kick, snare and hi-hat, made with Web Audio; no recordings. |
+| `backing.ts` | How the backing track goes: which strings each strum of the pattern hits, how hard, in what order (`strokes`), the drum beat, when the metronome clicks, swing, and the tempo played, speeding up or not. Pure. |
+| `backingPlayer.ts` | `playBacking`: count-in, loop and jumps, scheduled ahead on the audio clock; reads the song afresh for every strum. No React. |
 | `samples/` | The recordings, one MP3 per note, and `CREDITS.md` (all CC0). Bundled by Vite as hashed assets. |
 
 ### State + Persistence ("backend" = local)
 | File | Role |
 | --- | --- |
 | `src/store/useStore.ts` | The **Zustand store**: `boards` + all actions (board / section / fretboard / tab / note level); `persist` config with `version = SCHEMA_VERSION`; `migrate()` + `merge()` (self-heal via `normalizeSections`/`normalizeChords`); `useBoard` selector. Writes to `localStorage`. |
-| `src/store/useAudioSettings.ts` | The guitar chosen for audio mode: a browser preference under its own `localStorage` key, not part of any board. |
-| `src/store/usePlayer.ts` | Transient, not saved: the backing track's current beat, practice speed, metronome, target-note frets. |
+| `src/store/useAudioSettings.ts` | The guitar chosen, and the backing track's volumes: browser preferences under their own `localStorage` key, not part of any board. |
+| `src/store/usePlayer.ts` | Transient, not saved: the backing track's current beat, loop, practice speed and how it climbs, metronome, cue lead, following the chord, frets. |
 | `src/store/progression.ts` | Pure edits of a progression: add, change, move, remove a bar. |
 | `src/store/factories.ts` | Constructors + normalizers: `createBoard/createFretboard/createTabSection/createStrummingPattern`, `clone*`, `normalizeChords/normalizeSections/normalizeProgression`, `uid`. |
 | `src/store/colorPresets.ts` | Color palettes (brush, `CHORD_PALETTE`, default note style) and `intervalBrushStyle` (what the interval brush paints). |
@@ -113,7 +117,8 @@ layer (`src/store/`), which persists locally — there is no network tier.
 - `src/music-theory/chordShapes.test.ts` — every shape replayed through the theory (right notes, four-fret window).
 - `src/audio/guitars.test.ts` — a file for every listed sample; every note of every tuning has a nearby recording.
 - `src/music-theory/progression.test.ts` — a progression in any key, every target note, when targets show (loop, count-in, repeats).
-- `src/audio/backing.test.ts` — which strings a strum hits, the fallback pattern, the tempo played.
+- `src/audio/backing.test.ts` — which strings a strum hits, the fallback pattern, the tempo played, speeding up, swing, metronome, drums.
+- `src/audio/backingPlayer.test.ts` — the scheduler on a clock moved by hand: count-in, loop, jumps, speeding up, edits while it plays.
 - `src/store/progression.test.ts` — editing a progression; export, clone and junk data.
 - `src/components/chordBox.test.ts` — manual chord edits, what a box draws/prints, `inferBarre` against the catalog.
 - `src/components/tabEdits.test.ts` — tying to the next note: from the last column, toggling off, slide vs slur.

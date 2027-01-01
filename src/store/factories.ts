@@ -5,6 +5,7 @@ import {
   ChordsSection,
   CustomFingering,
   Fretboard,
+  OutsideChord,
   Progression,
   ProgressionBar,
   Section,
@@ -14,7 +15,15 @@ import {
   TabColumn,
   TabSection,
 } from '../types';
-import { CHORD_WINDOW, DEFAULT_TARGET, getTuning, isTargetId, MAX_BARS, MAX_BASE_FRET } from '../music-theory';
+import {
+  CHORD_WINDOW,
+  DEFAULT_TARGET,
+  getTuning,
+  isTargetId,
+  MAX_BARS,
+  MAX_BASE_FRET,
+  SHAPED_CHORD_TYPES,
+} from '../music-theory';
 
 /** A blank one-bar strumming pattern: 8 rest slots (1 & 2 & 3 & 4 &). */
 export function createStrummingPattern(): StrummingPattern {
@@ -31,21 +40,36 @@ function cloneStrumming(p: StrummingPattern | undefined): StrummingPattern | und
  */
 export function normalizeProgression(raw: unknown): Progression | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
-  const p = raw as { bars?: unknown; target?: unknown };
+  const p = raw as { bars?: unknown; target?: unknown; swing?: unknown; drums?: unknown };
   if (!Array.isArray(p.bars)) return undefined;
   const bars = p.bars.flatMap((b): ProgressionBar[] => {
-    const bar = (b ?? {}) as { degree?: unknown; seventh?: unknown; target?: unknown };
+    const bar = (b ?? {}) as { degree?: unknown; seventh?: unknown; outside?: unknown; target?: unknown };
     const degree = bar.degree as number;
     if (!Number.isInteger(degree) || degree < 1 || degree > 7) return [];
     return [
       {
         degree,
         seventh: bar.seventh === true ? true : undefined,
+        outside: normalizeOutside(bar.outside),
         target: isTargetId(bar.target) ? bar.target : undefined,
       },
     ];
   });
-  return { bars: bars.slice(0, MAX_BARS), target: isTargetId(p.target) ? p.target : DEFAULT_TARGET };
+  return {
+    bars: bars.slice(0, MAX_BARS),
+    target: isTargetId(p.target) ? p.target : DEFAULT_TARGET,
+    swing: p.swing === true ? true : undefined,
+    drums: p.drums === true ? true : undefined,
+  };
+}
+
+/** A chord from outside the key, if it is one that can be played. */
+function normalizeOutside(raw: unknown): OutsideChord | undefined {
+  const { root, type } = (raw ?? {}) as { root?: unknown; type?: unknown };
+  const playable = (SHAPED_CHORD_TYPES as readonly unknown[]).includes(type);
+  return Number.isInteger(root) && (root as number) >= 0 && (root as number) < 12 && playable
+    ? { root: root as number, type: type as string }
+    : undefined;
 }
 
 /** Accept legacy string[] or ChordEntry[] and return a clean ChordEntry[]. */

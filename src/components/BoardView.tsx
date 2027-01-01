@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { playedBpm } from '../audio/backing';
-import { usePlayer } from '../store/usePlayer';
+import { speedOn, usePlayer } from '../store/usePlayer';
 import { useBoard, useStore } from '../store/useStore';
 import { downloadBoard } from '../store/ioBoard';
 import { FretboardCard } from './FretboardCard';
@@ -24,7 +24,7 @@ export function BoardView({ boardId, onBack, onReport }: Props) {
   const addFretboard = useStore((s) => s.addFretboard);
   const addTab = useStore((s) => s.addTab);
   const addChords = useStore((s) => s.addChords);
-  const speed = usePlayer((s) => s.speed);
+  const speed = usePlayer((s) => speedOn(s));
   const chords = useProgressionChords(board);
 
   if (!board) {
@@ -113,7 +113,7 @@ export function BoardView({ boardId, onBack, onReport }: Props) {
         </button>
       </div>
 
-      {chords.length > 0 && <PlayerBar board={board} chords={chords} />}
+      {chords.length > 0 && <PlayerBar board={board} />}
     </div>
   );
 }

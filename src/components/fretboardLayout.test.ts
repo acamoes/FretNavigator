@@ -174,9 +174,22 @@ describe('target notes on the fretboard', () => {
     expect(frets.every((f) => f >= 5 && f <= 9)).toBe(true);
   });
 
+  it('stand out among the notes of the chord sounding', () => {
+    const root = { pc: 0, label: 'R', note: 'C', ...DEGREE_COLORS[0] };
+    const sounding = { notes: [root, { ...third, label: '6' }], frets: { from: 0, to: 5 } };
+    const { cells } = buildFretboardModel(createFretboard(), { target: view, sounding });
+    const at = (pc: number) => shown(cells).filter((c) => c.pc === pc);
+    expect(at(9).every((c) => c.target!.phase === 'coming' && c.target!.label === '3')).toBe(true);
+    expect(at(0).length).toBeGreaterThan(0);
+    expect(at(0).every((c) => c.target!.phase === 'sounding' && c.fret <= 5)).toBe(true);
+    expect(at(0)[0].target!.fill).toMatch(/^#[0-9a-f]{6}$/);
+    expect(at(0)[0].target!.fill).not.toBe(DEGREE_COLORS[0].color);
+  });
+
   it('do not show behind the capo, nor during an interval peek', () => {
-    const capo = buildFretboardModel(createFretboard({ capo: 4 }), { target: view });
+    const both = { target: view, sounding: { notes: [third], frets: null } };
+    const capo = buildFretboardModel(createFretboard({ capo: 4 }), both);
     expect(shown(capo.cells).some((c) => c.behindCapo)).toBe(false);
-    expect(shown(buildFretboardModel(createFretboard(), { target: view, peekRoot: 0 }).cells)).toEqual([]);
+    expect(shown(buildFretboardModel(createFretboard(), { ...both, peekRoot: 0 }).cells)).toEqual([]);
   });
 });

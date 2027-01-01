@@ -791,6 +791,11 @@ textarea:focus {
   font-size: 14px;
   color: var(--text-secondary);
 }
+.prog__outside {
+  display: flex;
+  gap: var(--sm);
+}
+.prog__outside select,
 .prog__target select {
   padding: 5px 9px;
   border: 1px solid var(--border);
@@ -910,6 +915,8 @@ button.bars__bar:hover,
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  width: 100%;
+  height: 100%;
   min-height: 58px;
   padding: 4px 4px 9px;
   border: 1px solid transparent;
@@ -917,6 +924,14 @@ button.bars__bar:hover,
   background: #efe7de;
   color: var(--text-secondary);
   text-align: center;
+  cursor: pointer;
+}
+.player__bar:hover {
+  border-color: var(--brown);
+}
+/* Outside the loop: still there to read, and to start from. */
+.player__bar--out:not(.player__bar--on) {
+  opacity: 0.45;
 }
 .player__bar--coming {
   border-color: var(--brown);
@@ -966,13 +981,24 @@ button.bars__bar:hover,
 .player__beats .player__beat--on {
   opacity: 1;
 }
-/* One low line: the bar floats over the neck. */
+/* One low line, and the rest only on demand: the bar floats over the neck. */
 .player__settings {
   grid-column: 1 / -1;
+  display: grid;
+  gap: 10px;
+}
+.player__line {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px var(--lg);
+  gap: 6px 20px;
+}
+.player__line--more {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.player__more {
+  margin-left: auto;
 }
 .player__settings .field {
   flex-direction: row;
@@ -984,10 +1010,42 @@ button.bars__bar:hover,
   border-radius: var(--r-chip);
   font-size: 14px;
 }
-.player__frets {
+.player__settings select:disabled {
+  opacity: 0.5;
+}
+.player__pair {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.field > .player__now {
+  font-size: 14px;
+  text-transform: none;
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+}
+.player__volumes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px var(--md);
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.player__volumes > span {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.player__volume {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sm);
+}
+.player__volume input {
+  width: 92px;
+  accent-color: var(--brown);
 }
 .player__status {
   font-size: 14px;
@@ -1029,7 +1087,7 @@ button.bars__bar:hover,
   .player__beats span {
     width: 9px;
   }
-  .player__settings {
+  .player__line {
     align-items: flex-end;
     gap: 6px var(--md);
   }
@@ -1039,7 +1097,9 @@ button.bars__bar:hover,
     gap: 2px;
   }
   .player--on .player__settings:not(:has(.player__status)),
-  .player--on .field {
+  .player--on .field,
+  .player--on .player__more,
+  .player--on .player__line--more {
     display: none;
   }
 }
@@ -2009,8 +2069,9 @@ button.bars__bar:hover,
   user-select: none;
   opacity: 0.75;
 }
-.cell--plain .cell__label,
-.cell--plain .cell__sublabel {
+/* Its own labels only: a target note over it has the color of its degree. */
+.cell--plain > .cell__label,
+.cell--plain > .cell__sublabel {
   fill: var(--fb-faint-text);
 }
 .cell__hit {
@@ -2028,6 +2089,9 @@ button.bars__bar:hover,
 .cell__target--coming circle {
   stroke-width: 4;
   animation: targetPulse var(--beat, 0.75s) ease-in-out infinite;
+}
+.cell__target--sounding circle {
+  stroke-width: 1.25;
 }
 .cell__target .cell__label {
   font-weight: 700;

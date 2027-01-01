@@ -5,13 +5,14 @@
  */
 
 import {
+  BarChord,
   ChordShape,
   chordDisplayName,
   chordShapes,
   inferBarre,
   MAX_BASE_FRET,
 } from '../music-theory';
-import { ChordBox, CustomFingering } from '../types';
+import { ChordBox, CustomFingering, Section } from '../types';
 
 /** Chord boxes are drawn for a six-string guitar (see ChordDiagram). */
 export const BOX_STRINGS = 6;
@@ -35,6 +36,18 @@ export function chordBoxShape(box: ChordBox): ChordShape | null {
 /** The name drawn above the box: free text for a manual box, else the chord symbol. */
 export function chordBoxName(box: ChordBox): string {
   return box.custom ? (box.name ?? '') : chordDisplayName(box.id);
+}
+
+/**
+ * How the song's chord grids play a chord, if they have it: the first box of that
+ * chord, or a manual one that goes by its name.
+ */
+export function gridShape(sections: Section[], { chordId, name }: Pick<BarChord, 'chordId' | 'name'>): ChordShape | null {
+  const names = [name, chordDisplayName(chordId), chordDisplayName(chordId, true)];
+  const boxes = sections.flatMap((s) => (s.kind === 'chords' ? s.boxes : []));
+  const box = boxes.find((b) => (b.custom ? names.includes(b.name?.trim() ?? '') : b.id === chordId));
+  const shape = box ? chordBoxShape(box) : null;
+  return shape?.frets.some((f) => f !== null) ? shape : null;
 }
 
 /**

@@ -44,7 +44,7 @@ export interface KeySummary {
   chords: DiatonicChord[];
 }
 
-const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+export const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
 
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
@@ -69,7 +69,7 @@ function accidentalDelta(letterIdx: number, pc: PitchClass): number {
 }
 
 /** Spell `pc` using a given letter: (letter E, pc 3) -> "Eb". */
-function spellWithLetter(letterIdx: number, pc: PitchClass): string {
+export function spellWithLetter(letterIdx: number, pc: PitchClass): string {
   const delta = accidentalDelta(letterIdx, pc);
   return LETTERS[mod7(letterIdx)] + (delta > 0 ? '#'.repeat(delta) : 'b'.repeat(-delta));
 }
