@@ -1,9 +1,7 @@
 import { useBoard } from '../store/useStore';
 import { FretboardDiagram } from './FretboardDiagram';
 import { StrummingDiagram } from './StrummingDiagram';
-import { ProgressionStrip } from './ProgressionStrip';
 import { TabDiagram } from './TabDiagram';
-import { useProgressionChords } from './useTargetNotes';
 import { KeyTable } from './KeyTable';
 import { Fretboard, StrummingPattern } from '../types';
 import { chordDisplayName, getTuning, noteName, parseKeyId } from '../music-theory';
@@ -32,7 +30,6 @@ interface Props {
  */
 export function ReportView({ boardId, onBack }: Props) {
   const board = useBoard(boardId);
-  const chords = useProgressionChords(board);
 
   if (!board) {
     return (
@@ -63,12 +60,6 @@ export function ReportView({ boardId, onBack }: Props) {
         <img className="report__logo" src={`${import.meta.env.BASE_URL}logo.png`} alt="FretNavigator" />
       </header>
       {board.keyId && <KeyTable keyId={board.keyId} variant="print" />}
-      {chords.length > 0 && (
-        <div className="report__progression">
-          <h3 className="report__progression-title">Progression</h3>
-          <ProgressionStrip chords={chords} />
-        </div>
-      )}
     </>
   );
 

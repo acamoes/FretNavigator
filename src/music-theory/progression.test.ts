@@ -24,6 +24,17 @@ describe('the chords of a progression', () => {
     expect(names(song([1, 4, { degree: 5, seventh: true }]))).toEqual(['C', 'F', 'G7']);
   });
 
+  it('come with their notes from the root up, spelled in the key', () => {
+    const notes = (p: Progression, key: string) =>
+      progressionChords(p, key).map((c) => c.notes.map((n) => `${n.label}=${n.note}`).join(' '));
+    expect(notes(song([1, 6, { degree: 7, seventh: true }]), '9:minor')).toEqual([
+      'R=A b3=C 5=E',
+      'R=F 3=A 5=C',
+      'R=G 3=B 5=D b7=F',
+    ]);
+    expect(notes(song([1, 4]), '3:major')).toEqual(['R=Eb 3=G 5=Bb', 'R=Ab 3=C 5=Eb']);
+  });
+
   it('are none without a key, or in one that builds no chords', () => {
     expect(progressionChords(song([1, 4]), undefined)).toEqual([]);
     expect(progressionChords(song([1, 4]), '0:blues')).toEqual([]);

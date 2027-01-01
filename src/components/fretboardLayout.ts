@@ -129,7 +129,7 @@ function noteX(fret: number): number {
   return fretLineX(fret) - GEOM.fretWidth * 0.5;
 }
 
-function pickTextColor(bg: string): string {
+export function pickTextColor(bg: string): string {
   // Simple luminance check to pick black/white text.
   const hex = bg.replace('#', '');
   const r = parseInt(hex.slice(0, 2), 16);

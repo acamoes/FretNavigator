@@ -57,6 +57,8 @@ export interface BarChord {
   chordId: string;
   /** Spelled as the key spells it, e.g. "Bbmaj7". */
   name: string;
+  /** What it is made of, from the root up: 1, 3, 5, and 7 if it is a seventh chord. */
+  notes: Degree[];
   /** Which target is in force: the bar's own, or else the progression's. */
   targetId: TargetId;
   /** The notes to land on, labelled by their degree in this chord. */
@@ -78,26 +80,30 @@ export function progressionChords(progression: Progression | undefined, keyId: s
     const chord = inKey[bar.degree - 1];
     if (!chord) return [];
     const seventh = bar.seventh === true && chord.seventhId !== '';
+    const chordId = seventh ? chord.seventhId : chord.triadId;
     return {
       degree: bar.degree,
-      chordId: seventh ? chord.seventhId : chord.triadId,
+      chordId,
       name: seventh ? chord.seventhName : chord.triadName,
       targetId: bar.target ?? progression.target,
+      fromRoot: degreesFrom(parseChordId(chordId)!.root, keyId).degrees,
     };
   });
 
-  return chords.map((chord, i) => {
+  return chords.map(({ fromRoot, ...chord }, i) => {
     const before = chords[(i + chords.length - 1) % chords.length];
+    const tones = chordToneRoles(chord.chordId);
     return {
       ...chord,
-      targets: targetsOf(chord.chordId, chord.targetId, before.chordId, keyId),
+      notes: fromRoot.filter((d) => tones.has(d.pc)),
+      targets: targetsOf(chord.chordId, chord.targetId, before.chordId, fromRoot),
       changes: chord.chordId !== before.chordId || chord.targetId !== before.targetId,
     };
   });
 }
 
-function targetsOf(chordId: string, target: TargetId, beforeId: string, keyId: string): Degree[] {
-  const degrees = degreesFrom(parseChordId(chordId)!.root, keyId).degrees;
+/** `degrees`: the key's notes from the chord's root up. */
+function targetsOf(chordId: string, target: TargetId, beforeId: string, degrees: Degree[]): Degree[] {
   if (target === 'new') {
     const chord = chordToneRoles(chordId);
     const before = chordToneRoles(beforeId);

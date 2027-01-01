@@ -38,8 +38,8 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `BoardView.tsx` | Edit one board: name/description, `StrummingEditor`, `KeyPanel`, the ordered list of **sections** (`FretboardCard` / `TabCard`), "+ Add fretboard" / "+ Add tab". |
 | `KeyPanel.tsx` | Board-level song-key picker + "Apply to all fretboards"; hosts `KeyTable`, with the progression's Order column, and `ProgressionEditor`. |
 | `ProgressionEditor.tsx` | The progression under the key table: `ProgressionStrip` plus the options of the clicked bar (triad / 7th, own target note, move, remove). |
-| `ProgressionStrip.tsx` / `TargetTags.tsx` | Pure render of the progression's bars and of target notes (editor + report; the tags also in the player). |
-| `PlayerBar.tsx` | Backing track controls stuck to the bottom of the screen: play, what is sounding and coming, common target note, frets, speed, metronome. |
+| `ProgressionStrip.tsx` / `TargetTags.tsx` | Pure render of the editor's bars and of their target notes. |
+| `PlayerBar.tsx` | Backing track controls stuck to the bottom of the screen: play, every bar with its chord's notes (sounding, coming, target notes), common target note, frets, speed, metronome. |
 | `useBackingTrack.ts` | Hook that loads the guitar, runs `playBacking` and reports the beat to `usePlayer`. |
 | `useTargetNotes.ts` | Hooks: a board's progression as chords, and the target notes to show right now. |
 | `KeyTable.tsx` | Pure render of a key's notes + diatonic chords/degrees, with a chord diagram per degree (editor + report). |
@@ -73,7 +73,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `src/music-theory/degrees.ts` | `degreesFrom()`: a key's notes as degrees from any root (label, name, color) and whether that root is major or minor there; the major scale without a key. Shared by the interval peek, Intervals mode and the interval brush. |
 | `src/components/chordBox.ts` | What a chord box draws and is called (`chordBoxShape`/`chordBoxName`, catalog or manual), and the manual edits (`toggleFret`, `toggleString`, `setStartFret`). Shared by `ChordsCard` and the report. (Lives in `components/` but is pure.) |
 | `src/components/tabEdits.ts` | Pure tab edits: `toggleTie` (slur / slide to the next note; setting one moves the cursor on and appends a column at the end). Used by `TabCard`. (Lives in `components/` but is pure.) |
-| `src/music-theory/progression.ts` | `progressionChords()`: a progression's degrees as chords of the key, with each bar's target notes; `targetCue()`: which bar's targets show on a given beat; `TARGETS`. |
+| `src/music-theory/progression.ts` | `progressionChords()`: a progression's degrees as chords of the key, with each bar's notes and target notes; `targetCue()`: which bar's targets show on a given beat; `TARGETS`. |
 | `src/music-theory/chordShapes.ts` | `chordShapes()`: curated guitar fingerings — every position of each chord, 15 chord types, standard tuning; `inferBarre()` for hand-drawn fingerings. |
 | `src/music-theory/fretboard.ts` | `TUNINGS` (6-string, grouped by `TUNING_FAMILIES`), `getTuning`, `pitchAt` (string+fret → pitch), `openStringMidi` (a string's octave), `soundingFret` (capo), inlay dots. |
 | `src/music-theory/index.ts` | Barrel re-exporting the nine music-theory modules above. |

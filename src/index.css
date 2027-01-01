@@ -879,10 +879,9 @@ button.bars__bar:hover,
   position: sticky;
   bottom: var(--sm);
   z-index: 15; /* over the cards, under the app header */
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--sm) var(--md);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px var(--sm);
   margin-top: var(--lg);
   padding: 12px var(--md);
   background: rgba(255, 255, 255, 0.94);
@@ -892,56 +891,154 @@ button.bars__bar:hover,
   box-shadow: var(--shadow-2);
 }
 .player__play {
-  min-width: 96px;
+  justify-content: center;
+  width: 56px;
+  padding: 0;
+  border-radius: var(--r-chip);
 }
-/* Takes the slack, so the controls stay put while its text changes. */
-.player__now {
+.player__bars {
+  display: grid;
+  grid-template-columns: repeat(var(--bars), minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.player__bar {
+  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  flex: 1 1 280px;
-  gap: var(--md);
-  min-height: 32px;
+  justify-content: center;
+  min-height: 58px;
+  padding: 4px 4px 9px;
+  border: 1px solid transparent;
+  border-radius: var(--r-chip);
+  background: #efe7de;
   color: var(--text-secondary);
+  text-align: center;
+}
+.player__bar--coming {
+  border-color: var(--brown);
+}
+.player__bar--on {
+  background: var(--brown);
+  color: var(--white);
 }
 .player__chord {
-  min-width: 78px;
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 700;
+  line-height: 1.25;
+}
+.player__bar:not(.player__bar--on) .player__chord {
   color: var(--ink);
 }
+.player__notes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 3px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.player__notes > span {
+  min-width: 18px;
+  padding: 0 4px;
+}
+.player__target {
+  border-radius: 9px;
+  font-weight: 700;
+}
+/* On the bar's bottom edge, in room it always has: nothing moves as it plays. */
 .player__beats {
-  display: inline-flex;
-  gap: 5px;
+  position: absolute;
+  bottom: 3px;
+  display: flex;
+  gap: 4px;
 }
-.player__beat {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: rgba(83, 65, 60, 0.2);
+.player__beats span {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.25;
 }
-.player__beat--on {
-  background: var(--brown);
+.player__beats .player__beat--on {
+  opacity: 1;
 }
-.player__next {
-  font-size: 17px;
-  white-space: nowrap;
+/* One low line: the bar floats over the neck. */
+.player__settings {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px var(--lg);
+}
+.player__settings .field {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sm);
+}
+.player__settings select {
+  padding: 4px 8px;
+  border-radius: var(--r-chip);
+  font-size: 14px;
 }
 .player__frets {
   display: flex;
   align-items: center;
   gap: 6px;
 }
+.player__status {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+@media (max-width: 860px) {
+  .player__bars {
+    grid-template-columns: repeat(min(var(--bars), 4), minmax(0, 1fr));
+  }
+}
 /* On a phone the neck needs the room: while playing, only what is playing. */
 @media (max-width: 640px) {
-  .player__now {
-    flex: 1 1 0;
-    flex-wrap: wrap;
-    gap: 2px 10px;
+  .player {
+    padding: 8px;
+  }
+  .player__play {
+    width: 44px;
+  }
+  .player__bars {
+    gap: 4px;
+  }
+  .player__bar {
+    min-height: 50px;
+    padding: 2px 2px 8px;
   }
   .player__chord {
-    min-width: 0;
-    font-size: 19px;
+    font-size: 15px;
   }
+  .player__notes {
+    flex-wrap: nowrap; /* a seventh chord's four notes just fit */
+    gap: 0;
+    font-size: 11px;
+    line-height: 16px;
+  }
+  .player__notes > span {
+    min-width: 0;
+    padding: 0 1px;
+  }
+  .player__beats span {
+    width: 9px;
+  }
+  .player__settings {
+    align-items: flex-end;
+    gap: 6px var(--md);
+  }
+  .player__settings .field:not(.field--check) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .player--on .player__settings:not(:has(.player__status)),
   .player--on .field {
     display: none;
   }
@@ -2036,29 +2133,6 @@ button.bars__bar:hover,
 }
 .report__fretboard:last-child {
   border-bottom: none;
-}
-.report__progression {
-  margin-bottom: var(--md);
-  break-inside: avoid;
-  page-break-inside: avoid;
-}
-.report__progression-title {
-  margin-bottom: 6px;
-  font-size: 16px;
-}
-.report__progression .bars {
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 6px;
-}
-.report__progression .bars__bar {
-  min-height: 0;
-  padding: 4px 7px;
-}
-.report__progression .bars__chord {
-  font-size: 14px;
-}
-.report__progression .target-tag {
-  font-size: 11px;
 }
 .report__fb-head {
   display: flex;

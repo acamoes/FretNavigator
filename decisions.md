@@ -813,6 +813,12 @@ just before each chord arrives.
   `chordShapes` gained the three sevenths only harmonic and melodic minor build.
 - *Speed, metronome and frets are not saved*: they are how you practise today, not part of
   the song. Slowing down never touches the song's tempo.
+- *The player shows every bar, with its chord's notes* (2027-01-01; it first showed only
+  the chord sounding and the next). Seeing 1, 3 and 5 of what is coming is what lets you
+  prepare it. A target outside the chord (the 9th, or the 7th over a triad) is added
+  after its notes.
+- *Not in the report* (2027-01-01; it was at first). The progression is for practising
+  with the backing track; the report is for reading the fretboards.
 - *No `SCHEMA_VERSION` bump* — an optional field, as with `strumming`.
   `normalizeProgression` runs in `merge()` and `cloneBoard`.
 
