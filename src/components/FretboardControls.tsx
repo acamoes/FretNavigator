@@ -5,17 +5,21 @@ import {
   CHORD_TYPES,
   chordId,
   chordDisplayName,
+  hasFlats,
   keyId,
-  noteName,
   parseKeyId,
   SCALE_TYPES,
+  tonicName,
 } from '../music-theory';
 import { chordColor } from '../store/colorPresets';
-import { effectiveRootNote } from './fretboardLayout';
+import { effectiveRootNote, intervalKeyId, noteNamer } from './fretboardLayout';
+import { NumberInput } from './NumberInput';
 import { TuningOptions } from './TuningOptions';
 
 interface Props {
   fretboard: Fretboard;
+  /** The song's key, which spells the notes of a fretboard without its own. */
+  songKeyId: string | undefined;
   onChange: (patch: Partial<Fretboard>) => void;
   focusedChordIndex: number | null;
   onFocusChord: (index: number | null) => void;
@@ -24,8 +28,19 @@ interface Props {
 }
 
 /** All per-fretboard configuration controls. */
-export function FretboardControls({ fretboard: fb, onChange, focusedChordIndex, onFocusChord, onRefineChord }: Props) {
+export function FretboardControls({
+  fretboard: fb,
+  songKeyId,
+  onChange,
+  focusedChordIndex,
+  onFocusChord,
+  onRefineChord,
+}: Props) {
   const parsedKey = fb.keyId ? parseKeyId(fb.keyId) : null;
+  const nameOf = noteNamer(fb, songKeyId);
+  // The ♭ checkbox has a say only when neither the key nor the tuning does.
+  const spelledByKey = parseKeyId(intervalKeyId(fb, songKeyId) ?? '') !== null;
+  const spelledByTuning = !spelledByKey && hasFlats(fb.tuningId);
 
   // Key selector uses a separate root + scale. Default key root to A.
   const keyRoot = parsedKey ? parsedKey.root : 9;
@@ -64,24 +79,12 @@ export function FretboardControls({ fretboard: fb, onChange, focusedChordIndex, 
 
         <label className="field field--narrow">
           <span>Frets</span>
-          <input
-            type="number"
-            min={5}
-            max={24}
-            value={fb.numFrets}
-            onChange={(e) => onChange({ numFrets: clamp(Number(e.target.value), 5, 24) })}
-          />
+          <NumberInput min={5} max={24} value={fb.numFrets} onChange={(numFrets) => onChange({ numFrets })} />
         </label>
 
         <label className="field field--narrow">
           <span>Capo</span>
-          <input
-            type="number"
-            min={0}
-            max={fb.numFrets}
-            value={fb.capo}
-            onChange={(e) => onChange({ capo: clamp(Number(e.target.value), 0, fb.numFrets) })}
-          />
+          <NumberInput min={0} max={fb.numFrets} value={fb.capo} onChange={(capo) => onChange({ capo })} />
         </label>
       </div>
 
@@ -113,16 +116,26 @@ export function FretboardControls({ fretboard: fb, onChange, focusedChordIndex, 
             <option value="">—</option>
             {ALL_PITCH_CLASSES.map((pc) => (
               <option key={pc} value={pc}>
-                {noteName(pc, fb.preferFlats)}
+                {nameOf(pc)}
               </option>
             ))}
           </select>
         </label>
 
-        <label className="field field--check" title="Spell notes with flats">
+        <label
+          className="field field--check"
+          title={
+            spelledByKey
+              ? 'The key decides how notes are spelled'
+              : spelledByTuning
+                ? 'This tuning is written with flats'
+                : 'Spell notes with flats'
+          }
+        >
           <input
             type="checkbox"
-            checked={fb.preferFlats}
+            disabled={spelledByKey || spelledByTuning}
+            checked={fb.preferFlats || spelledByTuning}
             onChange={(e) => onChange({ preferFlats: e.target.checked })}
           />
           <span>♭</span>
@@ -140,7 +153,7 @@ export function FretboardControls({ fretboard: fb, onChange, focusedChordIndex, 
             >
               {ALL_PITCH_CLASSES.map((pc) => (
                 <option key={pc} value={pc}>
-                  {noteName(pc, fb.preferFlats)}
+                  {tonicName(pc, keyScale || 'major')}
                 </option>
               ))}
             </select>
@@ -165,7 +178,7 @@ export function FretboardControls({ fretboard: fb, onChange, focusedChordIndex, 
             <select value={pickRoot} onChange={(e) => setPickRoot(Number(e.target.value))}>
               {ALL_PITCH_CLASSES.map((pc) => (
                 <option key={pc} value={pc}>
-                  {noteName(pc, fb.preferFlats)}
+                  {nameOf(pc)}
                 </option>
               ))}
             </select>
@@ -200,14 +213,14 @@ export function FretboardControls({ fretboard: fb, onChange, focusedChordIndex, 
       <div className="fb-controls__summary">
         {parsedKey && (
           <span className="tag tag--key">
-            Key: {noteName(parsedKey.root, fb.preferFlats)} {parsedKey.scale.name}
+            Key: {tonicName(parsedKey.root, parsedKey.scale.id)} {parsedKey.scale.name}
           </span>
         )}
         {fb.displayMode === 'intervals' && effRoot === null && (
           <span className="tag tag--warn">Click a note (or pick a Root) to show intervals</span>
         )}
         {fb.displayMode === 'intervals' && rootFromNote && (
-          <span className="tag tag--key">Root: {noteName(effRoot!, fb.preferFlats)} (from selected note)</span>
+          <span className="tag tag--key">Root: {nameOf(effRoot!)} (from selected note)</span>
         )}
       </div>
 
@@ -232,7 +245,7 @@ export function FretboardControls({ fretboard: fb, onChange, focusedChordIndex, 
                   onClick={() => toggleFocus(idx)}
                 >
                   <span className="chord-chip__dot" style={{ background: color }} />
-                  {chordDisplayName(entry.id, fb.preferFlats)}
+                  {chordDisplayName(entry.id, nameOf)}
                   {entry.keep && entry.keep.length > 0 && <span className="chord-chip__voiced" title="Custom voicing">◆</span>}
                 </button>
                 <button
@@ -258,9 +271,4 @@ export function FretboardControls({ fretboard: fb, onChange, focusedChordIndex, 
       )}
     </div>
   );
-}
-
-function clamp(n: number, min: number, max: number): number {
-  if (Number.isNaN(n)) return min;
-  return Math.max(min, Math.min(max, n));
 }

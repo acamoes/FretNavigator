@@ -1,6 +1,6 @@
 import { Board } from '../types';
 import { useStore } from '../store/useStore';
-import { ALL_PITCH_CLASSES, keyId, noteName, parseKeyId, SCALE_TYPES } from '../music-theory';
+import { ALL_PITCH_CLASSES, keyId, parseKeyId, SCALE_TYPES, tonicName } from '../music-theory';
 import { KeyTable } from './KeyTable';
 
 interface Props {
@@ -40,7 +40,7 @@ export function KeyPanel({ board }: Props) {
             >
               {ALL_PITCH_CLASSES.map((pc) => (
                 <option key={pc} value={pc}>
-                  {noteName(pc)}
+                  {tonicName(pc, scaleId || 'major')}
                 </option>
               ))}
             </select>

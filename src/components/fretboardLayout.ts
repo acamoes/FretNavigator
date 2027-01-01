@@ -5,22 +5,32 @@
 
 import { Fretboard, NoteStyle } from '../types';
 import {
+  ALL_PITCH_CLASSES,
   BarNote,
   chordToneRoles,
   Degree,
   degreesFrom,
+  getScaleType,
   getTuning,
+  hasFlats,
   keyPitchClasses,
+  namerFrom,
   noteName,
+  NoteNamer,
+  noteNamesIn,
   parseChordId,
   pitchAt,
   PitchClass,
+  progressionChords,
+  readInFlats,
+  scalePitchClasses,
   soundingFret,
+  spellChord,
 } from '../music-theory';
 import { chordColor } from '../store/colorPresets';
 
 export const GEOM = {
-  marginLeft: 58, // room for open-string notes + string labels
+  marginLeft: 72, // room for open-string notes, with a target's ring, beside the string labels
   marginRight: 24,
   marginTop: 34, // room for fret numbers
   marginBottom: 20,
@@ -68,7 +78,7 @@ export interface BuildOptions {
    * other highlight with the key's notes as degrees from it, in their colors.
    */
   peekRoot?: number | null;
-  /** The song's key: what intervals are read in when the fretboard has no key. */
+  /** The song's key: what notes are spelled and intervals read in when the fretboard has no key. */
   songKeyId?: string;
   /** Target notes of the backing track, to show over everything else for now. */
   target?: TargetView;
@@ -169,6 +179,39 @@ export function intervalKeyId(fb: Fretboard, songKeyId: string | undefined): str
   return fb.keyId ?? songKeyId ?? null;
 }
 
+/**
+ * What a fretboard calls its notes; always one name per note. First comes its key (F major
+ * has a Bb, not an A#) or, without one in Intervals mode, the major scale it counts. Then
+ * its chords, in order and bars included, spell the notes they have that are still to be
+ * named: E7 brings a G# into C major, and C7 a Bb anywhere. The rest go as they are usually
+ * heard in the key or, without one, with flats if the ♭ checkbox, the tuning or the chords
+ * say so.
+ */
+export function noteNamer(fb: Fretboard, songKeyId: string | undefined): NoteNamer {
+  const keyId = intervalKeyId(fb, songKeyId);
+  const bars = progressionChords(fb, songKeyId).flatMap((bar) => bar?.chordId ?? []);
+  const chords = [...fb.chords.map((c) => c.id), ...bars];
+
+  let names = noteNamesIn(keyId);
+  let named = keyPitchClasses(keyId);
+  if (!names) {
+    const flats = fb.preferFlats || hasFlats(fb.tuningId) || readInFlats(chords);
+    const plain: NoteNamer = (pc) => noteName(pc, flats);
+    const root = fb.displayMode === 'intervals' ? effectiveRootNote(fb) : null;
+    names = ALL_PITCH_CLASSES.map(root === null ? plain : namerFrom(root, plain));
+    named = root === null ? new Set() : scalePitchClasses(root, getScaleType('major')!);
+  }
+
+  const called = names;
+  for (const id of chords) {
+    for (const { pc, note } of spellChord(id, (root) => called[root])) {
+      if (!named.has(pc)) called[pc] = note;
+      named.add(pc);
+    }
+  }
+  return (pc) => called[pc];
+}
+
 /** The note heard at a position of a fretboard, in its tuning and with its capo. */
 export function pitchClassAt(fb: Fretboard, stringIndex: number, fret: number): PitchClass {
   const tuning = getTuning(fb.tuningId) ?? getTuning('standard')!;
@@ -198,13 +241,14 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
   const numStrings = tuning.strings.length;
 
   const keySet = keyPitchClasses(fb.keyId);
+  const nameOf = noteNamer(fb, opts.songKeyId);
   const peekRoot = opts.peekRoot ?? null;
   const intervalRoot = peekRoot ?? (fb.displayMode === 'intervals' ? effectiveRootNote(fb) : null);
   const degrees =
     intervalRoot === null
       ? null
       : new Map(
-          degreesFrom(intervalRoot, intervalKeyId(fb, opts.songKeyId), fb.preferFlats).degrees.map((d) => [d.pc, d]),
+          degreesFrom(intervalRoot, intervalKeyId(fb, opts.songKeyId), nameOf).degrees.map((d) => [d.pc, d]),
         );
   // The interval peek takes the place of all other color, the backing track's included.
   const { target, sounding, outlined, chosen } = peekRoot === null ? opts : {};
@@ -249,7 +293,6 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
       const pc = pitchClassAt(fb, si, fret);
       const behindCapo = fb.capo > 0 && fret > 0 && fret < fb.capo;
 
-      const name = noteName(pc, fb.preferFlats);
       let label: string;
       let subLabel: string | undefined;
       let intervalRole: 'root' | 'scale' | null = null;
@@ -259,13 +302,13 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
         // small underneath. Notes outside it are left blank.
         if (degree) {
           label = degree.label;
-          subLabel = peekRoot !== null ? degree.note : name;
+          subLabel = degree.note;
           intervalRole = pc === intervalRoot ? 'root' : 'scale';
         } else {
           label = '';
         }
       } else {
-        label = name;
+        label = nameOf(pc);
       }
 
       // Which chords contain this position (for overlay + pie), respecting each

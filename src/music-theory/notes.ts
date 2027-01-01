@@ -7,6 +7,9 @@
 
 export type PitchClass = number; // 0..11
 
+/** How notes are called somewhere: in a key, on a fretboard… */
+export type NoteNamer = (pc: PitchClass) => string;
+
 export const SHARP_NAMES = [
   'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B',
 ] as const;

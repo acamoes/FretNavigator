@@ -4,7 +4,7 @@
  * (root vs 3rd vs 5th vs 7th vs tension).
  */
 
-import { mod12, noteName, PitchClass } from './notes';
+import { mod12, noteName, NoteNamer, PitchClass } from './notes';
 
 export interface ChordType {
   id: string;
@@ -73,8 +73,8 @@ export function chordToneRoles(id: string | null): Map<PitchClass, number> {
 }
 
 /** Human chord symbol, e.g. "Cmaj7", "Am", "D7". Empty string if id is invalid. */
-export function chordDisplayName(id: string, preferFlats = false): string {
+export function chordDisplayName(id: string, nameOf: NoteNamer = (pc) => noteName(pc)): string {
   const parsed = parseChordId(id);
   if (!parsed) return '';
-  return `${noteName(parsed.root, preferFlats)}${parsed.type.symbol}`;
+  return `${nameOf(parsed.root)}${parsed.type.symbol}`;
 }

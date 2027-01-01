@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { DEGREE_COLORS, degreesFrom, keyId, parseNote, SCALE_TYPES } from './index';
+import {
+  ALL_PITCH_CLASSES,
+  DEGREE_COLORS,
+  degreesFrom,
+  keyId,
+  mod12,
+  namerFrom,
+  noteName,
+  NoteNamer,
+  parseNote,
+  SCALE_TYPES,
+} from './index';
 
 const read = (root: string, key: string | null) => {
   const { degrees, ...rest } = degreesFrom(parseNote(root)!, key);
@@ -58,5 +69,29 @@ describe('degreesFrom', () => {
     const major = { keyName: null, inKey: true, quality: null, labels: 'R 2 3 4 5 6 7' };
     expect(read('F', null)).toMatchObject(major);
     expect(read('F', '99:bogus')).toMatchObject(major);
+  });
+
+  it('spells that major scale from its root, whichever name the root goes by', () => {
+    const flats = (pc: number) => noteName(pc, true);
+    const notes = (root: string, nameOf?: NoteNamer) =>
+      degreesFrom(parseNote(root)!, null, nameOf).degrees.map((d) => d.note).join(' ');
+    expect(notes('F')).toBe('F G A Bb C D E');
+    expect(notes('C#')).toBe('C# D# E# F# G# A# B#');
+    expect(notes('C#', flats)).toBe('Db Eb F Gb Ab Bb C');
+    expect(notes('F#', flats)).toBe('Gb Ab Bb Cb Db Eb F');
+    for (const root of ['D#', 'G#', 'A#']) expect(notes(root)).toBe(notes(root, flats)); // no C##
+  });
+
+  it('has a right name for all twelve notes around any root', () => {
+    const pcOf = (name: string) =>
+      mod12([...name.slice(1)].reduce((pc, sign) => pc + (sign === '#' ? 1 : -1), parseNote(name[0])!));
+    for (const root of ALL_PITCH_CLASSES) {
+      for (const flats of [false, true]) {
+        const nameOf = namerFrom(root, (pc) => noteName(pc, flats));
+        expect(ALL_PITCH_CLASSES.map((pc) => pcOf(nameOf(pc))), `${root} ${flats}`).toEqual(ALL_PITCH_CLASSES);
+        // Sharps or flats, never both.
+        expect(/#.*b|b.*#/.test(ALL_PITCH_CLASSES.map(nameOf).join(' ')), `${root} ${flats}`).toBe(false);
+      }
+    }
   });
 });

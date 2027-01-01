@@ -6,13 +6,13 @@ import {
   chordShapes,
   getChordType,
   MAX_BASE_FRET,
-  noteName,
   parseChordId,
   SHAPED_CHORD_TYPES,
 } from '../music-theory';
 import { ChordDiagram } from './ChordDiagram';
 import {
   chordBoxShape,
+  gridNamer,
   manualEdited,
   positionIndex,
   setStartFret,
@@ -44,6 +44,8 @@ export function ChordsCard({ board, section, index, total }: Props) {
   const deleteFretboard = useStore((s) => s.deleteFretboard);
   const duplicateFretboard = useStore((s) => s.duplicateFretboard);
   const moveFretboard = useStore((s) => s.moveFretboard);
+
+  const nameOf = gridNamer(section.boxes, board.keyId);
 
   const commit = (boxes: ChordBox[]) => updateChords(board.id, section.id, { boxes });
 
@@ -122,8 +124,8 @@ export function ChordsCard({ board, section, index, total }: Props) {
           // Leaving manual brings the catalog chord back; only ask when that
           // would throw away a drawing or name the user actually changed.
           const toggleManual = () => {
-            if (!custom) return replaceBox(i, toManual(box));
-            if (manualEdited(box) && !confirm('Discard the hand-drawn chord?')) return;
+            if (!custom) return replaceBox(i, toManual(box, nameOf));
+            if (manualEdited(box, nameOf) && !confirm('Discard the hand-drawn chord?')) return;
             replaceBox(i, toCatalog(box));
           };
 
@@ -152,7 +154,7 @@ export function ChordsCard({ board, section, index, total }: Props) {
                     >
                       {ALL_PITCH_CLASSES.map((pc) => (
                         <option key={pc} value={pc}>
-                          {noteName(pc)}
+                          {nameOf(pc)}
                         </option>
                       ))}
                     </select>

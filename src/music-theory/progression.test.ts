@@ -67,6 +67,7 @@ describe('the chords of a progression', () => {
     expect(names(full, '5:major')).toEqual(['Bb']);
     expect(names(full, C_MAJOR)).toEqual(['Bb']);
     expect(names({ ...full, keyId: '6:major' }, '5:major')).toEqual(['A#']); // the fretboard's own key first
+    expect(names({ ...full, keyId: '7:minor-pentatonic' })).toEqual(['Bb']); // five notes are enough to spell
   });
 
   it('come with the notes chosen, from the lowest up, and what each is in the chord', () => {
@@ -105,7 +106,7 @@ describe('the chords of a progression', () => {
     expect(notes(fifth)[0]).toBe('?=G ?=D ?=G');
     const chosen = neck([{ shape: '355xxx', chordId: '7:min' }]);
     expect(names(chosen)).toEqual(['Gm']);
-    expect(targets(chosen)).toEqual(['b3=A#']); // there, though not among the notes chosen
+    expect(targets(chosen)).toEqual(['b3=Bb']); // there, though not among the notes chosen
   });
 
   it('can be chosen for notes no chord has, which keep their distance from its root', () => {

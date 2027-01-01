@@ -312,7 +312,7 @@ export function TabCard({ board, tab, index, total }: Props) {
       <div className="tab-editor__fretboard no-print">
         <span className="tab-editor__hint">Or click a fret to place it in the current column:</span>
         <div className="fb-card__scroll">
-          <FretboardDiagram fretboard={inputFretboard} onCellClick={handleFretClick} />
+          <FretboardDiagram fretboard={inputFretboard} onCellClick={handleFretClick} songKeyId={board.keyId} />
         </div>
       </div>
     </section>

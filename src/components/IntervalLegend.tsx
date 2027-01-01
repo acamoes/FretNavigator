@@ -1,4 +1,4 @@
-import { Degree, degreesFrom } from '../music-theory';
+import { Degree, degreesFrom, NoteNamer } from '../music-theory';
 import { BRUSH_DEGREES } from '../store/colorPresets';
 
 interface Props {
@@ -6,7 +6,8 @@ interface Props {
   root: number | null;
   /** The key the intervals are read in; null = the major scale. */
   keyId: string | null;
-  preferFlats: boolean;
+  /** How the fretboard calls its notes. */
+  nameOf: NoteNamer;
 }
 
 /**
@@ -14,7 +15,7 @@ interface Props {
  * While a note is held: which note each degree is, and whether the held note is
  * major or minor in the key.
  */
-export function IntervalLegend({ root, keyId, preferFlats }: Props) {
+export function IntervalLegend({ root, keyId, nameOf }: Props) {
   if (root === null) {
     return (
       <div className="legend">
@@ -26,7 +27,7 @@ export function IntervalLegend({ root, keyId, preferFlats }: Props) {
     );
   }
 
-  const { degrees, keyName, inKey, quality } = degreesFrom(root, keyId, preferFlats);
+  const { degrees, keyName, inKey, quality } = degreesFrom(root, keyId, nameOf);
   return (
     <div className="legend">
       <span className="legend__title">

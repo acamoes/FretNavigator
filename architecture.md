@@ -49,6 +49,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `ChordDiagram.tsx` | Pure SVG chord box (fingering grid, X/O, barre, "5fr" label); optional click handlers make the grid editable (manual chords). |
 | `FretboardCard.tsx` | One interactive fretboard section: controls + diagram + backing track + brush; owns transient local state (chord focus/refine) and decides what a click on a note does. |
 | `FretboardControls.tsx` | Tuning, frets, capo, notes/intervals, key, fretboard chords. |
+| `NumberInput.tsx` | A whole number within limits, which waits for the number to be typed before correcting it (frets, capo). |
 | `FretboardDiagram.tsx` | **SVG renderer** of a fretboard model (interactive *or* static); shared by the card **and** the report. |
 | `useHoldPeek.ts` | Hook for the press-and-hold gesture behind the interval peek; tells a hold from a click. Owned by `FretboardCard`, wired to the notes by `FretboardDiagram`. |
 | `useStrum.ts` | Hook for playing in audio mode: press a note, drag to strum. Walks the path between pointer events with `strumPath`. |
@@ -67,17 +68,17 @@ layer (`src/store/`), which persists locally — there is no network tier.
 ### Pure logic (no React, unit-tested)
 | File | Role |
 | --- | --- |
-| `src/components/fretboardLayout.ts` | The **heart**: `buildFretboardModel()` turns a `Fretboard` into geometry + a per-cell highlight model (priority `manual > chord > key > interval > plain`). Also `pitchClassAt` (the note heard at a position, capo included), `strumPath` (notes a drag passes over), `effectiveRootNote`, `intervalKeyId` (the key intervals are read in), `computeHighlight`, `GEOM`. The backing track's notes (targets, the chord sounding, and those chosen for the bar being edited) are a separate `Cell.target`, drawn over the highlight; `Cell.outline` only rings the note. (Lives in `components/` but is pure.) |
+| `src/components/fretboardLayout.ts` | The **heart**: `buildFretboardModel()` turns a `Fretboard` into geometry + a per-cell highlight model (priority `manual > chord > key > interval > plain`). Also `pitchClassAt` (the note heard at a position, capo included), `noteNamer` (what the fretboard calls its notes, shared by everything that names one), `strumPath` (notes a drag passes over), `effectiveRootNote`, `intervalKeyId` (the key intervals are read in), `computeHighlight`, `GEOM`. The backing track's notes (targets, the chord sounding, and those chosen for the bar being edited) are a separate `Cell.target`, drawn over the highlight; `Cell.outline` only rings the note. (Lives in `components/` but is pure.) |
 | `src/music-theory/notes.ts` | Pitch classes 0–11, note naming, `mod12`. |
 | `src/music-theory/intervals.ts` | Interval labels + the one interval color convention (a color per degree; altered notes share it). |
 | `src/music-theory/scales.ts` | Scale/key formulas, `parseKeyId`. |
 | `src/music-theory/chords.ts` | Chord formulas, `chordToneRoles`, `parseChordId`, `chordDisplayName`. |
 | `src/music-theory/chordFinder.ts` | `readChord()`: the chords some notes can be, likeliest first (exact before incomplete, the lowest note as root), or none when they don't say. |
-| `src/music-theory/harmony.ts` | `keySummary()`: a key's letter-spelled notes and the steps between them + its diatonic triads/sevenths with roman numerals and qualities. |
-| `src/music-theory/degrees.ts` | `degreesFrom()`: a key's notes as degrees from any root (label, name, color) and whether that root is major or minor there; the major scale without a key. Shared by the interval peek, Intervals mode and the interval brush. `degreesOver()`: the seven notes over a chord of a progression, in the key or not. |
+| `src/music-theory/harmony.ts` | `keySummary()`: a key's letter-spelled notes and the steps between them + its diatonic triads/sevenths with roman numerals and qualities. `rootsInKey()`: the twelve notes as the roots of chords in a key. `noteNamesIn()`: what a key calls all twelve. |
+| `src/music-theory/degrees.ts` | `degreesFrom()`: a key's notes as degrees from any root (label, name, color) and whether that root is major or minor there; the major scale without a key. Shared by the interval peek, Intervals mode and the interval brush. `degreesOver()`: the seven notes over a chord of a progression, in the key or not. `spellChord()`: a chord's notes from its root; `readInFlats()`: whether chords without a key take flats or sharps; `songNamer()`: what a song calls its chords (chord grids). |
 | `src/components/chordBox.ts` | What a chord box draws and is called (`chordBoxShape`/`chordBoxName`, catalog or manual), and the manual edits (`toggleFret`, `toggleString`, `setStartFret`). Shared by `ChordsCard` and the report. (Lives in `components/` but is pure.) |
 | `src/components/tabEdits.ts` | Pure tab edits: `toggleTie` (slur / slide to the next note; setting one moves the cursor on and appends a column at the end). Used by `TabCard`. (Lives in `components/` but is pure.) |
-| `src/music-theory/progression.ts` | `progressionChords()`: what the notes of each bar sound like on their neck (tuning, capo) and the chord they make, spelled in the key, with its target notes; `rootsInKey()`: the twelve notes as a key spells them; `filledBars()` / `loopedBars()` / `barAfter()`: which bars play, which loop and what follows each; `targetCue()`: which bar's targets show on a given beat; `TARGETS`. |
+| `src/music-theory/progression.ts` | `progressionChords()`: what the notes of each bar sound like on their neck (tuning, capo) and the chord they make, spelled in the key, with its target notes; `filledBars()` / `loopedBars()` / `barAfter()`: which bars play, which loop and what follows each; `targetCue()`: which bar's targets show on a given beat; `TARGETS`. |
 | `src/music-theory/chordShapes.ts` | `chordShapes()`: curated guitar fingerings — every position of each chord, 15 chord types, standard tuning; `inferBarre()` for hand-drawn fingerings. |
 | `src/music-theory/fretboard.ts` | `TUNINGS` (6-string, grouped by `TUNING_FAMILIES`), `getTuning`, `pitchAt` (string+fret → pitch), `openStringMidi` (a string's octave), `soundingFret` (capo), inlay dots. |
 | `src/music-theory/index.ts` | Barrel re-exporting the ten music-theory modules above. |
@@ -112,7 +113,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 ## Tests (Vitest, co-located `*.test.ts`, run with `npm test`)
 - `src/music-theory/music-theory.test.ts` — music theory (notes, intervals, scales, chords, diatonic harmony).
 - `src/music-theory/degrees.test.ts` — degrees from any root of a key: names, spelling, colors, major/minor, roots outside the key.
-- `src/components/fretboardLayout.test.ts` — `buildFretboardModel` (highlights, `keep` voicing, refine, interval peek, capo) and `strumPath`.
+- `src/components/fretboardLayout.test.ts` — `buildFretboardModel` (highlights, `keep` voicing, refine, interval peek, capo), `noteNamer` and `strumPath`.
 - `src/store/factories.test.ts` — factories, `normalizeSections`, clones, strumming/tab.
 - `src/store/ioBoard.test.ts` — export/import round trip (library + single board, legacy and junk files).
 - `src/music-theory/chordShapes.test.ts` — every shape replayed through the theory (right notes, four-fret window).

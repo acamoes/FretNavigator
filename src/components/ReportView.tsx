@@ -4,9 +4,10 @@ import { StrummingDiagram } from './StrummingDiagram';
 import { TabDiagram } from './TabDiagram';
 import { KeyTable } from './KeyTable';
 import { Fretboard, StrummingPattern } from '../types';
-import { chordDisplayName, getTuning, noteName, parseKeyId } from '../music-theory';
+import { chordDisplayName, getTuning, parseKeyId, tonicName } from '../music-theory';
 import { ChordDiagram } from './ChordDiagram';
-import { chordBoxIsFilled, chordBoxName, chordBoxShape } from './chordBox';
+import { chordBoxIsFilled, chordBoxName, chordBoxShape, gridNamer } from './chordBox';
+import { noteNamer } from './fretboardLayout';
 import { chordColor } from '../store/colorPresets';
 
 /** True if the pattern has at least one actual strum (not all rests). */
@@ -95,7 +96,7 @@ export function ReportView({ boardId, onBack }: Props) {
                 {section.boxes.map((box, i) =>
                   // An unfilled box is an editing state, not something to print.
                   chordBoxIsFilled(box) ? (
-                    <ChordDiagram key={i} shape={chordBoxShape(box)} name={chordBoxName(box)} />
+                    <ChordDiagram key={i} shape={chordBoxShape(box)} name={chordBoxName(box, gridNamer(section.boxes, board.keyId))} />
                   ) : null,
                 )}
               </div>
@@ -104,7 +105,7 @@ export function ReportView({ boardId, onBack }: Props) {
             <section key={section.id} className="report__fretboard">
               <div className="report__fb-head">
                 <h2 className="report__fb-title">{section.label}</h2>
-                <span className="report__fb-config">{describe(section)}</span>
+                <span className="report__fb-config">{describe(section, board.keyId)}</span>
               </div>
               <div className="report__fb-diagram">
                 <FretboardDiagram fretboard={section} songKeyId={board.keyId} />
@@ -115,7 +116,7 @@ export function ReportView({ boardId, onBack }: Props) {
                     <span key={`${entry.id}-${idx}`} className="chord-chip" style={{ borderColor: chordColor(idx) }}>
                       <span className="chord-chip__body">
                         <span className="chord-chip__dot" style={{ background: chordColor(idx) }} />
-                        {chordDisplayName(entry.id, section.preferFlats)}
+                        {chordDisplayName(entry.id, noteNamer(section, board.keyId))}
                       </span>
                     </span>
                   ))}
@@ -130,19 +131,20 @@ export function ReportView({ boardId, onBack }: Props) {
 }
 
 /** One-line human summary of a fretboard's configuration for the report. */
-function describe(fb: Fretboard): string {
+function describe(fb: Fretboard, songKeyId: string | undefined): string {
+  const nameOf = noteNamer(fb, songKeyId);
   const parts: string[] = [];
   const tuning = getTuning(fb.tuningId);
   if (tuning) parts.push(tuning.labels.join(' '));
   parts.push(`${fb.numFrets} frets`);
   if (fb.capo > 0) parts.push(`capo ${fb.capo}`);
   if (fb.displayMode === 'intervals' && fb.rootNote !== null) {
-    parts.push(`intervals from ${noteName(fb.rootNote, fb.preferFlats)}`);
+    parts.push(`intervals from ${nameOf(fb.rootNote)}`);
   }
   const key = fb.keyId ? parseKeyId(fb.keyId) : null;
-  if (key) parts.push(`key ${noteName(key.root, fb.preferFlats)} ${key.scale.name}`);
+  if (key) parts.push(`key ${tonicName(key.root, key.scale.id)} ${key.scale.name}`);
   if (fb.chords.length > 0) {
-    parts.push(`chords ${fb.chords.map((entry) => chordDisplayName(entry.id, fb.preferFlats)).join(' – ')}`);
+    parts.push(`chords ${fb.chords.map((entry) => chordDisplayName(entry.id, nameOf)).join(' – ')}`);
   }
   return parts.join(' · ');
 }

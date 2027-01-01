@@ -8,7 +8,7 @@
 
 import { ChordType, chordId, getChordType } from './chords';
 import { mod12, noteName, PitchClass } from './notes';
-import { parseKeyId } from './scales';
+import { getScaleType, parseKeyId, ScaleType } from './scales';
 
 export interface DiatonicChord {
   /** 1-based scale degree. */
@@ -104,6 +104,29 @@ function spellHeptatonic(root: PitchClass, intervals: number[]): string[] {
   return best ?? intervals.map((iv) => noteName(mod12(root + iv)));
 }
 
+/**
+ * Spell any scale. One with fewer than seven notes takes the letters of the scale it
+ * comes from: C minor pentatonic is C Eb F G Bb, out of C minor. The blues' extra note
+ * is that scale's 5th lowered.
+ */
+function spellScale(root: PitchClass, scale: ScaleType): string[] {
+  const whole = scale.within ? getScaleType(scale.within)! : scale;
+  const notes = spellHeptatonic(root, whole.intervals);
+  if (whole === scale) return notes;
+  return scale.intervals.map((iv) => {
+    const step = whole.intervals.indexOf(iv);
+    if (step >= 0) return notes[step];
+    const lowered = whole.intervals.indexOf(iv + 1);
+    return spellWithLetter(LETTERS.indexOf(notes[lowered][0]), mod12(root + iv));
+  });
+}
+
+/** What a key is called: pitch class 10 is Bb major, never A#, but 1 is Db major and C# minor. */
+export function tonicName(root: PitchClass, scaleId: string): string {
+  const scale = getScaleType(scaleId);
+  return scale ? spellScale(root, scale)[0] : noteName(root);
+}
+
 /** Find the chord type whose intervals match a signature, within a candidate list. */
 function matchChordType(signature: number[], candidateIds: string[]): ChordType | null {
   const want = [...signature].sort((a, b) => a - b).join(',');
@@ -172,7 +195,7 @@ export function keySummary(id: string): KeySummary | null {
   const { root, scale } = parsed;
   const pcs = scale.intervals.map((i) => mod12(root + i));
   const heptatonic = scale.intervals.length === 7;
-  const notes = heptatonic ? spellHeptatonic(root, scale.intervals) : pcs.map((pc) => noteName(pc));
+  const notes = spellScale(root, scale);
 
   return {
     tonicName: notes[0],
@@ -181,4 +204,55 @@ export function keySummary(id: string): KeySummary | null {
     steps: scale.intervals.slice(1).map((semitone, i) => semitone - scale.intervals[i]),
     chords: heptatonic ? diatonicChords(pcs, notes, root) : [],
   };
+}
+
+/** A note of the octave as the root of a chord in a key. */
+export interface RootOption {
+  /** Semitones above the tonic, 0..11. */
+  root: number;
+  /** The degree it belongs to: Bb is a lowered 7th in C major. */
+  degree: number;
+  /** Spelled in the key, e.g. "Bb". */
+  name: string;
+}
+
+/**
+ * Degree each semitone above the tonic is usually heard as when the key doesn't have
+ * it: lowered 2nd, 3rd, 6th and 7th, raised 4th, and major where the key is minor.
+ */
+const USUAL_DEGREE = [1, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 7];
+
+/** All twelve roots a chord can have in a key, from the tonic up. Empty without seven notes. */
+export function rootsInKey(keyId: string): RootOption[] {
+  const key = parseKeyId(keyId);
+  const notes = keySummary(keyId)?.notes ?? [];
+  if (!key || notes.length !== 7) return [];
+  return USUAL_DEGREE.map((usual, root) => {
+    const inKey = key.scale.intervals.indexOf(root);
+    if (inKey >= 0) return { root, degree: inKey + 1, name: notes[inKey] };
+    const pc = mod12(key.root + root);
+    const plain = [noteName(pc), noteName(pc, true)];
+    // A neighbour's letter, where the usual degree's would give a Cb or a Bbb.
+    for (const degree of [usual, usual - 1, usual + 1]) {
+      const letter = LETTERS.indexOf(notes[(degree + 6) % 7][0]);
+      const name = spellWithLetter(letter, pc);
+      if (plain.includes(name)) return { root, degree: ((degree + 6) % 7) + 1, name };
+    }
+    return { root, degree: usual, name: plain[0] };
+  });
+}
+
+/**
+ * All twelve notes as a key calls them, by pitch class: its own as it spells them, the
+ * rest as they are usually heard in it. Null without a key.
+ */
+export function noteNamesIn(keyId: string | null | undefined): string[] | null {
+  const key = keyId ? parseKeyId(keyId) : null;
+  if (!key) return null;
+  const names: string[] = [];
+  const whole = `${key.root}:${key.scale.within ?? key.scale.id}`;
+  for (const { root, name } of rootsInKey(whole)) names[mod12(key.root + root)] = name;
+  // The blues' lowered 5th is the key's own, though not of the scale it comes from.
+  spellScale(key.root, key.scale).forEach((name, i) => (names[mod12(key.root + key.scale.intervals[i])] = name));
+  return names;
 }

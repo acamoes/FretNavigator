@@ -55,7 +55,7 @@ export interface Fretboard {
   keyId: string | null;
   /** The fretboard chords, each shown in its own color. They don't play. */
   chords: ChordEntry[];
-  /** Prefer flat spelling for note names. */
+  /** Spell notes with flats, when no key or tuning decides it. Off = whichever way its chords read better. */
   preferFlats: boolean;
   selectedNotes: SelectedNote[];
   /** Its backing track; absent until the first note is put in a bar. */

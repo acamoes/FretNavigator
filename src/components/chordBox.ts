@@ -10,6 +10,9 @@ import {
   chordShapes,
   inferBarre,
   MAX_BASE_FRET,
+  noteName,
+  NoteNamer,
+  songNamer,
 } from '../music-theory';
 import { ChordBox, CustomFingering } from '../types';
 
@@ -32,9 +35,20 @@ export function chordBoxShape(box: ChordBox): ChordShape | null {
   return shapes[positionIndex(box, shapes.length)] ?? null;
 }
 
-/** The name drawn above the box: free text for a manual box, else the chord symbol. */
-export function chordBoxName(box: ChordBox): string {
-  return box.custom ? (box.name ?? '') : chordDisplayName(box.id);
+/** What a grid calls its chords: as the song's key does or, without one, as they read better together. */
+export function gridNamer(boxes: ChordBox[], songKeyId: string | undefined): NoteNamer {
+  return songNamer(
+    songKeyId,
+    boxes.filter((b) => !b.custom).map((b) => b.id),
+  );
+}
+
+/**
+ * The name drawn above the box: free text for a manual box, else the chord symbol.
+ * `nameOf`: what the song calls its notes.
+ */
+export function chordBoxName(box: ChordBox, nameOf?: NoteNamer): string {
+  return box.custom ? (box.name ?? '') : chordDisplayName(box.id, nameOf);
 }
 
 /**
@@ -51,8 +65,8 @@ export function chordBoxIsFilled(box: ChordBox): boolean {
  * so a catalog chord is the starting point. `id`/`shape` are kept: `custom`
  * wins while it is set, and they are what `toCatalog` brings back.
  */
-export function toManual(box: ChordBox): ChordBox {
-  return { ...box, custom: customFromShape(chordBoxShape(box)), name: chordBoxName(box) || undefined };
+export function toManual(box: ChordBox, nameOf?: NoteNamer): ChordBox {
+  return { ...box, custom: customFromShape(chordBoxShape(box)), name: chordBoxName(box, nameOf) || undefined };
 }
 
 /** Back to the chord picker: the catalog chord the box held before (or empty). */
@@ -62,15 +76,18 @@ export function toCatalog(box: ChordBox): ChordBox {
 
 /**
  * Whether leaving manual would throw work away: the drawing or the name differ
- * from what entering manual from the catalog chord would give back.
+ * from what entering manual from the catalog chord would give back. The song's key may
+ * have changed since, so the chord's name counts as untouched however it is spelled.
  */
-export function manualEdited(box: ChordBox): boolean {
+export function manualEdited(box: ChordBox, nameOf?: NoteNamer): boolean {
   if (!box.custom) return false;
-  const seed = toManual(toCatalog(box));
+  const catalog = toCatalog(box);
+  const seed = toManual(catalog);
+  const spellings = [nameOf, (pc: number) => noteName(pc), (pc: number) => noteName(pc, true)];
   return (
     box.custom.baseFret !== seed.custom!.baseFret ||
     box.custom.frets.some((f, si) => f !== seed.custom!.frets[si]) ||
-    (box.name ?? '').trim() !== (seed.name ?? '')
+    !spellings.some((spelling) => chordBoxName(catalog, spelling) === (box.name ?? '').trim())
   );
 }
 

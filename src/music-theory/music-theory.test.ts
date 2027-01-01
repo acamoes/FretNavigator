@@ -1,11 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
+  ALL_PITCH_CLASSES,
   chordToneRoles,
   chordDisplayName,
   intervalLabel,
   keyPitchClasses,
   mod12,
   noteName,
+  noteNamesIn,
   parseNote,
   openStringMidi,
   pitchAt,
@@ -19,6 +21,7 @@ import {
   getTuning,
   keySummary,
   SCALE_TYPES,
+  tonicName,
   TUNINGS,
 } from './index';
 
@@ -104,7 +107,7 @@ describe('chords', () => {
     expect(chordDisplayName(chordId(0, 'maj7'))).toBe('Cmaj7');
     expect(chordDisplayName(chordId(9, 'min'))).toBe('Am');
     expect(chordDisplayName(chordId(2, '7'))).toBe('D7');
-    expect(chordDisplayName(chordId(10, 'maj'), true)).toBe('Bb');
+    expect(chordDisplayName(chordId(10, 'maj'), (pc) => noteName(pc, true))).toBe('Bb');
   });
 });
 
@@ -203,6 +206,37 @@ describe('diatonic harmony', () => {
     const s = keySummary(keyId(0, 'major-pentatonic'))!;
     expect(s.notes).toHaveLength(5);
     expect(s.chords).toEqual([]);
+  });
+
+  it('spells pentatonic and blues scales like the scale they come from', () => {
+    const notes = (root: number, scale: string) => keySummary(keyId(root, scale))!.notes.join(' ');
+    expect(notes(0, 'minor-pentatonic')).toBe('C Eb F G Bb');
+    expect(notes(10, 'minor-pentatonic')).toBe('Bb Db Eb F Ab');
+    expect(notes(4, 'minor-pentatonic')).toBe('E G A B D');
+    expect(notes(10, 'major-pentatonic')).toBe('Bb C D F G');
+    expect(notes(4, 'major-pentatonic')).toBe('E F# G# B C#');
+    expect(notes(7, 'blues')).toBe('G Bb C Db D F'); // its b5 is a D lowered, not a C#
+    expect(notes(9, 'blues')).toBe('A C D Eb E G');
+  });
+
+  it('names a tonic as its key does', () => {
+    expect([1, 3, 8, 10].map((pc) => tonicName(pc, 'major'))).toEqual(['Db', 'Eb', 'Ab', 'Bb']);
+    expect([1, 3, 8, 10].map((pc) => tonicName(pc, 'minor'))).toEqual(['C#', 'D#', 'G#', 'Bb']);
+  });
+
+  it('has a right name for all twelve notes in every key', () => {
+    const pcOf = (name: string) =>
+      [...name.slice(1)].reduce((pc, sign) => pc + (sign === '#' ? 1 : -1), parseNote(name[0])!);
+    for (const scale of SCALE_TYPES) {
+      for (const root of ALL_PITCH_CLASSES) {
+        const names = noteNamesIn(keyId(root, scale.id))!;
+        expect(names.map((n) => mod12(pcOf(n))), `${root}:${scale.id}`).toEqual(ALL_PITCH_CLASSES);
+        const own = keySummary(keyId(root, scale.id))!.notes;
+        expect(own.every((n) => names.includes(n)), `${root}:${scale.id}`).toBe(true);
+      }
+    }
+    expect(noteNamesIn('99:bogus')).toBeNull();
+    expect(noteNamesIn(undefined)).toBeNull();
   });
 
   it('returns null for an unparseable key', () => {

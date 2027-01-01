@@ -939,3 +939,45 @@ four: narrower, and still as tall as the table.
 
 **Consequences.** The widest keys (G# harmonic minor, with its F##) just fit beside the
 diagrams on A4. Another column would not.
+
+## 35. The key spells the fretboard's notes (extends #15)
+**2027-01-01 · Accepted**
+
+**Context.** The key table, the bars and the interval peek spelled notes by the key, but
+the fretboard had only the ♭ checkbox, off by default: in F major the table said Bb and the
+neck beside it A#. Pentatonic and blues keys weren't spelled at all, so C minor pentatonic
+read C D# F G A#.
+
+**Decision.** One function, `noteNamer` (`fretboardLayout.ts`), says what a fretboard calls
+its notes, for the neck, its pickers, chips and legend, and the report.
+
+- *The key:* the fretboard's own, or else the song's, as for intervals (#29).
+- *A note outside the key is spelled by the first chord on the fretboard that has it*, its
+  bars included: the 3rd of E7 in C major is G#, where the key alone would say Ab. Without
+  such a chord, as in the bars (`rootsInKey`).
+- *The ♭ checkbox only counts without a key*, and is disabled with one. Both deciding would
+  bring the disagreement back. It is still saved, for when the key is turned off.
+- *Scales with fewer than seven notes take the letters of the one they come from*
+  (`ScaleType.within`), and the blues' extra note is its 5th lowered: G blues has a Db. A
+  bar on a pentatonic fretboard is spelled by it too.
+- *Key pickers name each tonic as its key does*: Db major, but C# minor.
+- *Chord grids go by the song's key* (`songNamer`). A name typed in a manual box is the user's
+  and stays; one never touched is recognized however it was spelled when the box was drawn.
+- *Without a key, intervals are spelled as the major scale they count* (`namerFrom`): the 4th
+  of F is Bb. The root keeps its name, and with it the ♭ checkbox its use (C# or Db), unless
+  that takes double sharps: A# is read as Bb. In Intervals mode the whole fretboard follows,
+  bars included; in Notes mode, only the peek.
+- *Without a key, chords are spelled from their root*: C7 has a Bb. Sharps or flats for the
+  roots is one choice for all the chords together (`readInFlats`): the one that doesn't give a
+  note two names, then the one with fewer accidentals. So Fm Bbm C7, but F# B C#. Going chord
+  by chord, A#m would be fine on its own and bring its A# to the C7. A lone C# becomes Db.
+  Chord grids do the same; each fretboard and each grid decides for itself.
+- *One name per note on a fretboard*, the first it gets: in C major, an E7 after an Fm shows
+  the Fm's Ab.
+- *Without a key, a tuning written with flats spells the neck* (`hasFlats`), or Eb Standard's
+  open Eb would read D#. Worked out, not saved, so old boards get it too. Tunings written
+  with sharps leave the checkbox free, as sharps are what it gives by default.
+
+**Consequences.** Boards with a key may show other names than before, with no data change.
+F# major shows its E#, as in the table. A string can be labelled Db (its tuning) and its open
+note C# (a key that has it, or an A chord): each is right about its own.

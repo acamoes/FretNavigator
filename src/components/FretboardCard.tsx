@@ -10,12 +10,11 @@ import {
   chordDisplayName,
   chordToneRoles,
   getTuning,
-  noteName,
   openStringMidi,
   soundingFret,
 } from '../music-theory';
 import { AudioHint } from './AudioHint';
-import { effectiveRootNote, intervalKeyId, pitchClassAt } from './fretboardLayout';
+import { effectiveRootNote, intervalKeyId, noteNamer, pitchClassAt } from './fretboardLayout';
 import { FretboardControls } from './FretboardControls';
 import { FretboardDiagram } from './FretboardDiagram';
 import { FretboardPlayer } from './FretboardPlayer';
@@ -73,6 +72,7 @@ export function FretboardCard({ board, fretboard: fb, index, total, player }: Pr
 
   const brushRoot = effectiveRootNote(fb);
   const keyForIntervals = intervalKeyId(fb, board.keyId);
+  const nameOf = noteNamer(fb, board.keyId);
   const focusedChord = focusedChordIndex !== null ? fb.chords[focusedChordIndex] : undefined;
   const refining = refiningChordIndex !== null;
 
@@ -244,7 +244,7 @@ export function FretboardCard({ board, fretboard: fb, index, total, player }: Pr
             className="btn btn--danger btn--sm"
             title="Delete fretboard"
             onClick={() => {
-              if (total <= 1 || confirm(`Delete fretboard "${fb.label}"?`)) deleteFretboard(board.id, fb.id);
+              if (confirm(`Delete fretboard "${fb.label}"?`)) deleteFretboard(board.id, fb.id);
             }}
           >
             Delete
@@ -255,6 +255,7 @@ export function FretboardCard({ board, fretboard: fb, index, total, player }: Pr
       <div className="no-print">
         <FretboardControls
           fretboard={fb}
+          songKeyId={board.keyId}
           onChange={(patch) => updateFretboard(board.id, fb.id, patch)}
           focusedChordIndex={focusedChordIndex}
           onFocusChord={handleFocusChord}
@@ -267,7 +268,7 @@ export function FretboardCard({ board, fretboard: fb, index, total, player }: Pr
           {!refining ? (
             <>
               <span className="refine-bar__text">
-                Focusing <strong>{chordDisplayName(focusedChord.id, fb.preferFlats)}</strong>
+                Focusing <strong>{chordDisplayName(focusedChord.id, nameOf)}</strong>
               </span>
               <button type="button" className="btn btn--sm" onClick={startRefine}>
                 Select notes to keep
@@ -281,7 +282,7 @@ export function FretboardCard({ board, fretboard: fb, index, total, player }: Pr
           ) : (
             <>
               <span className="refine-bar__text">
-                Click the notes to <strong>keep</strong> for {chordDisplayName(focusedChord.id, fb.preferFlats)} ·{' '}
+                Click the notes to <strong>keep</strong> for {chordDisplayName(focusedChord.id, nameOf)} ·{' '}
                 {keepDraft.length} selected
               </span>
               <button
@@ -333,7 +334,7 @@ export function FretboardCard({ board, fretboard: fb, index, total, player }: Pr
         {playing ? (
           <AudioHint status={sound.status} onRetry={sound.retry} />
         ) : (
-          <IntervalLegend root={peek.peekRoot} keyId={keyForIntervals} preferFlats={fb.preferFlats} />
+          <IntervalLegend root={peek.peekRoot} keyId={keyForIntervals} nameOf={nameOf} />
         )}
       </div>
 
@@ -353,7 +354,7 @@ export function FretboardCard({ board, fretboard: fb, index, total, player }: Pr
           onToolChange={handleToolChange}
           guitar={guitar}
           onGuitarChange={setGuitar}
-          rootName={brushRoot === null ? null : noteName(brushRoot, fb.preferFlats)}
+          rootName={brushRoot === null ? null : nameOf(brushRoot)}
         />
         {fb.selectedNotes.length > 0 && (
           <button

@@ -12,6 +12,8 @@ export interface ScaleType {
   intervals: number[];
   /** Whether keys built on this scale usually read better with flats. */
   usesFlats?: boolean;
+  /** For scales with fewer than seven notes: the one they come from, whose letters they take. */
+  within?: string;
 }
 
 export const SCALE_TYPES: ScaleType[] = [
@@ -24,9 +26,9 @@ export const SCALE_TYPES: ScaleType[] = [
   { id: 'locrian', name: 'Locrian', intervals: [0, 1, 3, 5, 6, 8, 10] },
   { id: 'harmonic-minor', name: 'Harmonic Minor', intervals: [0, 2, 3, 5, 7, 8, 11] },
   { id: 'melodic-minor', name: 'Melodic Minor', intervals: [0, 2, 3, 5, 7, 9, 11] },
-  { id: 'major-pentatonic', name: 'Major Pentatonic', intervals: [0, 2, 4, 7, 9] },
-  { id: 'minor-pentatonic', name: 'Minor Pentatonic', intervals: [0, 3, 5, 7, 10] },
-  { id: 'blues', name: 'Blues', intervals: [0, 3, 5, 6, 7, 10] },
+  { id: 'major-pentatonic', name: 'Major Pentatonic', intervals: [0, 2, 4, 7, 9], within: 'major' },
+  { id: 'minor-pentatonic', name: 'Minor Pentatonic', intervals: [0, 3, 5, 7, 10], within: 'minor' },
+  { id: 'blues', name: 'Blues', intervals: [0, 3, 5, 6, 7, 10], within: 'minor' },
 ];
 
 export function getScaleType(id: string): ScaleType | undefined {

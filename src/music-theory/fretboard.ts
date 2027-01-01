@@ -70,6 +70,11 @@ export function getTuning(id: string): Tuning | undefined {
   return TUNINGS.find((t) => t.id === id);
 }
 
+/** Whether a tuning is written with flats: Eb Standard is, C# Standard isn't. */
+export function hasFlats(tuningId: string): boolean {
+  return getTuning(tuningId)?.labels.some((label) => label.endsWith('b')) ?? false;
+}
+
 /**
  * Pitch class at a physical fret of a string with the given open pitch class.
  * For what a position sounds like on a fretboard with a capo, pass

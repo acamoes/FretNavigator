@@ -2,12 +2,15 @@ import { useMemo } from 'react';
 import { BarChord, progressionChords, targetCue } from '../music-theory';
 import { usePlayer } from '../store/usePlayer';
 import { Fretboard } from '../types';
-import type { BuildOptions } from './fretboardLayout';
+import { type BuildOptions, noteNamer } from './fretboardLayout';
 
 /** The bars of a fretboard's progression; what comes before each depends on which ones loop. */
 export function useProgressionChords(fretboard: Fretboard, songKeyId: string | undefined): (BarChord | null)[] {
   const loop = usePlayer((s) => (s.fretboardId === fretboard.id ? s.loop : null));
-  return useMemo(() => progressionChords(fretboard, songKeyId, loop), [fretboard, songKeyId, loop]);
+  return useMemo(
+    () => progressionChords(fretboard, songKeyId, loop, noteNamer(fretboard, songKeyId)),
+    [fretboard, songKeyId, loop],
+  );
 }
 
 /** What the backing track shows on a fretboard right now: nothing unless it is the one playing. */

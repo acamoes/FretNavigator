@@ -14,6 +14,7 @@ import {
   chordBoxName,
   chordBoxShape,
   customFromShape,
+  gridNamer,
   manualEdited,
   positionIndex,
   setStartFret,
@@ -106,6 +107,33 @@ describe('the ✎ toggle', () => {
     expect(manual.custom).toEqual(fingering([0, 0, 0, 0, 0, 0], 1));
     expect(manual.name).toBeUndefined();
     expect(manualEdited(manual)).toBe(false);
+  });
+
+  it('is called as the song calls its notes', () => {
+    const inF = gridNamer([], '5:major');
+    expect(chordBoxName({ id: '10:maj' }, inF)).toBe('Bb');
+    expect(toManual({ id: '10:min' }, inF).name).toBe('Bbm');
+    expect(chordBoxName({ ...toManual({ id: '10:maj' }, inF), name: 'mine' }, inF)).toBe('mine');
+  });
+
+  it('is called, without a key, as it reads better among the others of its grid', () => {
+    const called = (...ids: string[]) => {
+      const boxes = ids.map((id) => ({ id }));
+      return boxes.map((b) => chordBoxName(b, gridNamer(boxes, undefined))).join(' ');
+    };
+    expect(called('5:min', '10:min', '0:7')).toBe('Fm Bbm C7');
+    expect(called('6:maj', '11:maj', '1:maj')).toBe('F# B C#');
+    expect(called('', '4:min')).toBe(' Em'); // an empty box says nothing
+  });
+
+  it('manualEdited takes the chord for untouched though the key, and its name, changed since', () => {
+    const before = toManual({ id: '10:maj' }); // "A#", before the song had a key
+    expect(manualEdited(before, gridNamer([], '5:major'))).toBe(false);
+    const inF = toManual({ id: '10:maj' }, gridNamer([], '5:major'));
+    expect(manualEdited(inF)).toBe(false);
+    const inFSharp = gridNamer([], '6:major');
+    expect(manualEdited(toManual({ id: '5:dim' }, inFSharp), inFSharp)).toBe(false); // E#dim
+    expect(manualEdited({ ...inF, name: 'B' }, gridNamer([], '5:major'))).toBe(true);
   });
 
   it('manualEdited is false until the drawing or the name changes', () => {

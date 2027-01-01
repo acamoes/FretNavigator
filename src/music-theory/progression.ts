@@ -6,11 +6,11 @@
 import type { Fretboard, FretPosition, ProgressionBar, TargetId } from '../types';
 import { readChord } from './chordFinder';
 import { chordToneRoles, parseChordId } from './chords';
-import { Degree, degreesOver } from './degrees';
+import { Degree, degreesOver, spellAbove } from './degrees';
 import { getTuning, openStringMidi, soundingFret } from './fretboard';
-import { keySummary, LETTERS, spellWithLetter } from './harmony';
+import { noteNamesIn, rootsInKey } from './harmony';
 import { INTERVALS } from './intervals';
-import { mod12, noteName, PitchClass } from './notes';
+import { mod12, noteName, NoteNamer, PitchClass } from './notes';
 import { getScaleType, parseKeyId } from './scales';
 
 /** Bars in a progression, whether or not they have notes. */
@@ -45,42 +45,6 @@ export function isTargetId(value: unknown): value is TargetId {
 
 export function targetLabel(id: TargetId): string {
   return TARGETS.find((t) => t.id === id)!.label;
-}
-
-/** A note of the octave as the root of a chord in a key. */
-export interface RootOption {
-  /** Semitones above the tonic, 0..11. */
-  root: number;
-  /** The degree it belongs to: Bb is a lowered 7th in C major. */
-  degree: number;
-  /** Spelled in the key, e.g. "Bb". */
-  name: string;
-}
-
-/**
- * Degree each semitone above the tonic is usually heard as when the key doesn't have
- * it: lowered 2nd, 3rd, 6th and 7th, raised 4th, and major where the key is minor.
- */
-const USUAL_DEGREE = [1, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 7];
-
-/** All twelve roots a chord can have in a key, from the tonic up. Empty without seven notes. */
-export function rootsInKey(keyId: string): RootOption[] {
-  const key = parseKeyId(keyId);
-  const notes = keySummary(keyId)?.notes ?? [];
-  if (!key || notes.length !== 7) return [];
-  return USUAL_DEGREE.map((usual, root) => {
-    const inKey = key.scale.intervals.indexOf(root);
-    if (inKey >= 0) return { root, degree: inKey + 1, name: notes[inKey] };
-    const pc = mod12(key.root + root);
-    const plain = [noteName(pc), noteName(pc, true)];
-    // A neighbour's letter, where the usual degree's would give a Cb or a Bbb.
-    for (const degree of [usual, usual - 1, usual + 1]) {
-      const letter = LETTERS.indexOf(notes[(degree + 6) % 7][0]);
-      const name = spellWithLetter(letter, pc);
-      if (plain.includes(name)) return { root, degree: ((degree + 6) % 7) + 1, name };
-    }
-    return { root, degree: usual, name: plain[0] };
-  });
 }
 
 /** A note chosen for a bar, as it sounds. */
@@ -144,16 +108,22 @@ export type Neck = Pick<Fretboard, 'tuningId' | 'numFrets' | 'capo' | 'preferFla
 /**
  * The bars of a fretboard's progression, in place; null = nothing to play. The bar
  * before the loop's first is its last. Notes the neck doesn't have for now, past its
- * last fret or behind the capo, don't count.
+ * last fret or behind the capo, don't count. `nameOf`: what the neck calls its notes, where no
+ * key of seven notes spells them.
  */
 export function progressionChords(
   neck: Neck,
   songKeyId?: string | null,
   loop?: BarRange | null,
+  nameOf?: NoteNamer,
 ): (BarChord | null)[] {
   const { progression } = neck;
   if (!progression) return Array<null>(BARS).fill(null);
-  const names = [neck.keyId, songKeyId].map(namesInKey).find((n) => n !== null) ?? namesWithoutKey(neck.preferFlats);
+  const keys = [neck.keyId, songKeyId];
+  const spelled = keys.map((id) => noteNamesIn(id)).find((n) => n !== null);
+  const names =
+    keys.map(namesInKey).find((n) => n !== null) ??
+    namesWithoutKey(nameOf ?? ((pc) => spelled?.[pc] ?? noteName(pc, neck.preferFlats)));
 
   const chords = progression.bars.map((bar) => readBar(bar, neck, names));
   const filled = filledBars(chords);
@@ -234,7 +204,7 @@ function asNinth(second: Degree): Degree {
 
 /** How notes are called, and which seven go over a chord. */
 interface Names {
-  of: (pc: PitchClass) => string;
+  of: NoteNamer;
   over: (chordId: string) => ReturnType<typeof degreesOver>;
 }
 
@@ -254,18 +224,21 @@ function namesInKey(keyId: string | null | undefined): Names | null {
   };
 }
 
-/** Without a key: over a chord go the notes of its own major or minor scale. */
-function namesWithoutKey(preferFlats: boolean): Names {
-  const of = (pc: PitchClass) => noteName(pc, preferFlats);
+/**
+ * Without a key of seven notes: over a chord go the notes of its own major or minor scale,
+ * spelled from its root. The 7th of C7 is a Bb, whatever the neck calls the rest.
+ */
+function namesWithoutKey(of: NoteNamer): Names {
   return {
     of,
     over: (id) => {
       const { root, type } = parseChordId(id)!;
       const scale = getScaleType(type.intervals.includes(3) ? 'minor' : 'major')!;
-      const scaleNotes = scale.intervals.map((i) => ({ pc: mod12(root + i), note: '' }));
-      const { degrees, tones } = degreesOver(id, 1, of(root), scaleNotes);
-      const name = (d: Degree) => ({ ...d, note: of(d.pc) });
-      return { degrees: degrees.map(name), tones: tones.map(name) };
+      const scaleNotes = scale.intervals.map((i, step) => {
+        const pc = mod12(root + i);
+        return { pc, note: spellAbove(of(root), step, pc) };
+      });
+      return degreesOver(id, 1, of(root), scaleNotes);
     },
   };
 }

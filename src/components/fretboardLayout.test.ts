@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { buildFretboardModel, effectiveRootNote, strumPath } from './fretboardLayout';
+import { buildFretboardModel, effectiveRootNote, noteNamer, strumPath } from './fretboardLayout';
 import { createFretboard } from '../store/factories';
 import { DEFAULT_NOTE_STYLE } from '../store/colorPresets';
-import { DEGREE_COLORS } from '../music-theory';
+import { chordDisplayName, DEGREE_COLORS, progressionChords, TUNINGS } from '../music-theory';
 
 describe('chord voicing (keep) + refine', () => {
   it('shows every position of a chord with no keep filter', () => {
@@ -119,6 +119,102 @@ describe('strumming', () => {
     const capo = buildFretboardModel(createFretboard({ capo: 4 }));
     expect(strumPath(capo, at(0, 2), at(5, 2), null).hits).toEqual([]);
     expect(strumPath(capo, at(0, 0), at(5, 0), null).hits).toHaveLength(6);
+  });
+});
+
+describe('what a fretboard calls its notes', () => {
+  const ALL = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  const names = (fb: Parameters<typeof createFretboard>[0], songKeyId?: string) =>
+    ALL.map(noteNamer(createFretboard(fb), songKeyId)).join(' ');
+  const label = (fb: Parameters<typeof createFretboard>[0], pc: number, songKeyId?: string) =>
+    buildFretboardModel(createFretboard(fb), { songKeyId }).cells.find((c) => c.pc === pc)!;
+
+  it('is what the key calls them: its own or, without one, the song\'s', () => {
+    expect(label({ keyId: '5:major' }, 10).label).toBe('Bb');
+    expect(label({}, 10, '5:major').label).toBe('Bb');
+    expect(label({ keyId: '11:major' }, 10, '5:major').label).toBe('A#');
+    expect(label({ keyId: '0:minor-pentatonic' }, 3).label).toBe('Eb');
+  });
+
+  it('is the same in Intervals mode, under the degree', () => {
+    const fb = { displayMode: 'intervals' as const, rootNote: 5, keyId: '5:major' };
+    expect(label(fb, 10)).toMatchObject({ label: '4', subLabel: 'Bb' });
+  });
+
+  it('follows the ♭ checkbox only without a key, or with a broken one', () => {
+    expect(names({})).toBe('C C# D D# E F F# G G# A A# B');
+    expect(names({ preferFlats: true })).toBe('C Db D Eb E F Gb G Ab A Bb B');
+    expect(names({ keyId: '99:bogus' })).toBe(names({}));
+    expect(names({ keyId: '4:major', preferFlats: true })).toBe(names({ keyId: '4:major' }));
+  });
+
+  it('is the same on an open string as in the tuning, without a key', () => {
+    for (const { id, labels } of TUNINGS) {
+      const { cells } = buildFretboardModel(createFretboard({ tuningId: id }));
+      expect(cells.filter((c) => c.fret === 0).map((c) => c.label), id).toEqual(labels);
+    }
+    expect(names({ tuningId: 'half-step-down', keyId: '4:major' })).toContain('D#'); // a key still decides
+  });
+
+  it('is what the major scale of the root calls them in Intervals mode, without a key', () => {
+    const fromF = { displayMode: 'intervals' as const, rootNote: 5 };
+    expect(label(fromF, 10)).toMatchObject({ label: '4', subLabel: 'Bb' });
+    expect(names({ ...fromF, rootNote: 10 })).toBe('C Db D Eb E F Gb G Ab A Bb B');
+    expect(names({ ...fromF, rootNote: 9 })).toBe(names({})); // A major has sharps
+    expect(names({ ...fromF, displayMode: 'notes' })).toBe(names({}));
+    // While a note is held, from that note, whatever the mode.
+    const held = buildFretboardModel(createFretboard(), { peekRoot: 5 }).cells.find((c) => c.pc === 10)!;
+    expect(held).toMatchObject({ label: '4', subLabel: 'Bb' });
+    // And the bars under it agree.
+    const notes = [1, 3, 3, 3].map((fret, i) => ({ stringIndex: i + 1, fret })); // x1333x
+    const fb = createFretboard({ ...fromF, progression: { target: 'third', bars: [{ notes }] } });
+    expect(progressionChords(fb, null, null, noteNamer(fb, undefined))[0]!.name).toBe('Bb');
+  });
+
+  it('comes from the chords without a key, each spelled from its root', () => {
+    const chords = (...ids: string[]) => ({ chords: ids.map((id) => ({ id })) });
+    const called = (...ids: string[]) => {
+      const nameOf = noteNamer(createFretboard(chords(...ids)), undefined);
+      return ids.map((id) => chordDisplayName(id, nameOf)).join(' ');
+    };
+    expect(names(chords('0:7'))).toBe('C Db D Eb E F Gb G Ab A Bb B'); // C7 has a Bb
+    expect(names(chords('4:7'))).toBe('C C# D D# E F F# G G# A A# B'); // E7 a G#
+    expect(names(chords('0:7', '4:7'))).toMatch(/G# A Bb/); // and both, both
+    expect(called('10:maj')).toBe('Bb'); // A# would have a C##
+    expect(called('5:min', '10:min', '0:7')).toBe('Fm Bbm C7');
+    expect(called('1:min', '9:maj', '4:maj')).toBe('C#m A E');
+    expect(called('6:maj', '11:maj', '1:maj')).toBe('F# B C#'); // not Gb B Db, with F# and Gb
+    // The ♭ checkbox is for choosing flats where sharps read as well.
+    expect(called('6:maj')).toBe('F#');
+    expect(chordDisplayName('6:maj', noteNamer(createFretboard({ ...chords('6:maj'), preferFlats: true }), undefined))).toBe(
+      'Gb',
+    );
+    // In Intervals mode, what the scale of the root doesn't have.
+    expect(names({ ...chords('9:7'), displayMode: 'intervals', rootNote: 5 })).toBe('C C# D Eb E F Gb G Ab A Bb B');
+  });
+
+  it('is in the bars what it is on the neck, without a key either', () => {
+    const notes = [3, 2, 3, 1].map((fret, i) => ({ stringIndex: i + 1, fret })); // x3231x: C7
+    const fb = createFretboard({ progression: { target: 'seventh', bars: [{ notes }] } });
+    const [bar] = progressionChords(fb, null, null, noteNamer(fb, undefined));
+    expect(bar).toMatchObject({ name: 'C7', targets: [{ label: 'b7', note: 'Bb' }] });
+    expect(bar!.notes.map((n) => n.note).join(' ')).toBe('C E Bb C');
+    expect(label(fb, 10).label).toBe('Bb');
+  });
+
+  it('spells a note outside the key as the chord that has it does', () => {
+    const inC = { keyId: '0:major' };
+    expect(names(inC)).toBe('C Db D Eb E F F# G Ab A Bb B');
+    expect(names({ ...inC, chords: [{ id: '4:7' }] })).toBe('C Db D Eb E F F# G G# A Bb B'); // E7
+    expect(names({ ...inC, chords: [{ id: '5:min' }, { id: '4:7' }] })).toContain('Ab'); // Fm came first
+    // What the key calls its own notes doesn't change: the G# of A major, though Fm has an Ab.
+    expect(names({ keyId: '9:major', chords: [{ id: '5:min' }] })).toContain('G#');
+  });
+
+  it('agrees with the bars of the backing track', () => {
+    const notes = [0, 2, 2, 1].map((fret, stringIndex) => ({ stringIndex, fret })); // E B E G#
+    const progression = { target: 'third' as const, bars: [{ notes }] };
+    expect(names({ keyId: '0:major', progression })).toContain('G#');
   });
 });
 
