@@ -18,6 +18,7 @@ import {
   parseChordId,
   getTuning,
   keySummary,
+  SCALE_TYPES,
   TUNINGS,
 } from './index';
 
@@ -157,6 +158,25 @@ describe('diatonic harmony', () => {
     expect(s.chords[6].triadName).toBe('G#dim');
     expect(s.chords[0].seventhName).toBe('AmMaj7'); // needs the mMaj7 type
     expect(s.chords[2].seventhName).toBe('Cmaj7#5');
+  });
+
+  it('spells the notes of each triad as the key does', () => {
+    const triads = (id: string) => keySummary(id)!.chords.map((c) => c.triadNotes.join(' '));
+    expect(triads(keyId(0, 'major'))).toEqual(['C E G', 'D F A', 'E G B', 'F A C', 'G B D', 'A C E', 'B D F']);
+    expect(triads(keyId(3, 'major'))[3]).toBe('Ab C Eb');
+  });
+
+  it('measures the steps between the notes of a key', () => {
+    const steps = (id: string) => keySummary(id)!.steps;
+    expect(steps(keyId(7, 'major'))).toEqual([2, 2, 1, 2, 2, 2]);
+    expect(steps(keyId(9, 'minor'))).toEqual([2, 1, 2, 2, 1, 2]);
+    expect(steps(keyId(9, 'harmonic-minor'))).toEqual([2, 1, 2, 2, 1, 3]);
+  });
+
+  it('has a name for every step its keys take', () => {
+    for (const scale of SCALE_TYPES) {
+      for (const step of keySummary(keyId(0, scale.id))!.steps) expect([1, 2, 3]).toContain(step);
+    }
   });
 
   it('names the quality of the chord on each degree', () => {

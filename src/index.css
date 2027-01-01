@@ -550,6 +550,15 @@ textarea:focus {
   border-color: var(--brown);
   color: var(--white);
 }
+/* The steps between the notes: there if you look for them. */
+.key-table__step {
+  align-self: center;
+  min-width: 12px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+  opacity: 0.7;
+}
 /* Never let the table push the page sideways on a narrow screen. */
 .key-table__scroll {
   overflow-x: auto;
@@ -644,7 +653,13 @@ textarea:focus {
   font-size: 15px;
 }
 /* Low enough not to make the row taller: the diagrams are sized to the table. */
-.quality-tag {
+.key-table__tones {
+  display: inline-flex;
+  gap: 4px;
+  vertical-align: top;
+}
+.quality-tag,
+.note-tag {
   display: inline-block;
   position: relative;
   top: 2px; /* level with the text beside it */
@@ -656,6 +671,11 @@ textarea:focus {
   font-size: 13px;
   font-weight: 600;
   line-height: 22px;
+}
+.note-tag {
+  min-width: 34px;
+  padding: 0 6px;
+  text-align: center;
 }
 .quality-tag--major {
   background: #b06026; /* the palette's orange, darkened for white text */
@@ -672,47 +692,6 @@ textarea:focus {
 }
 .key-table td.key-table__fn {
   padding-right: 0;
-}
-/* With the Order column, Function is no longer the last one. */
-.key-table td.key-table__fn:not(:last-child) {
-  padding-right: var(--md);
-}
-/* As low as the tags, for the same reason: no taller rows. */
-.order {
-  display: inline-flex;
-  gap: 3px;
-  vertical-align: top;
-}
-.order__bar,
-.order__add {
-  min-width: 24px;
-  height: 24px;
-  padding: 0 5px;
-  border: 1px solid var(--brown);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--brown);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
-}
-.order__bar:hover,
-.order__bar[aria-pressed='true'],
-.order__bar--playing {
-  background: var(--brown);
-  color: var(--white);
-}
-.order__add {
-  border: 1px dashed rgba(83, 65, 60, 0.45);
-  font-size: 16px;
-}
-.order__add:hover:not(:disabled) {
-  background: var(--surface-2);
-}
-.order__add:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
 }
 .key-table__hint {
   margin: 0;
@@ -755,145 +734,17 @@ textarea:focus {
   font-size: 11px;
   line-height: 17px;
 }
-
-/* ---------- Progression: the song's chords, bar by bar ---------- */
-.prog {
-  margin-top: var(--lg);
-}
-.prog__head {
-  display: flex;
-  align-items: center;
-  gap: var(--md);
-  margin-bottom: var(--sm);
-}
-.prog__title {
-  font-size: 16px;
-}
-.prog__hint {
-  margin: var(--md) 0 0;
-  font-size: 15px;
-  color: var(--text-muted);
-}
-.prog__options {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--sm) var(--md);
-  margin-top: var(--md);
-  padding: 10px var(--md);
-  background: var(--surface-2);
-  border-radius: var(--r-btn);
-}
-.prog__target {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sm);
-  font-size: 14px;
-  color: var(--text-secondary);
-}
-.prog__outside {
-  display: flex;
-  gap: var(--sm);
-}
-.prog__outside select,
-.prog__target select {
-  padding: 5px 9px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-chip);
-  background: var(--surface);
-  font-size: 14px;
-}
-/* Eight bars a line, or four: music reads in fours. */
-.bars {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 118px));
-  gap: var(--sm);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.bars__bar {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-content: start;
-  align-items: baseline;
-  column-gap: 6px;
-  width: 100%;
-  height: 100%;
-  min-height: 62px;
-  padding: 7px 9px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-chip);
-  background: var(--surface);
-  text-align: left;
-}
-button.bars__bar {
-  cursor: pointer;
-}
-button.bars__bar:hover,
-.bars__bar[aria-pressed='true'] {
-  border-color: var(--brown);
-}
-.bars__bar[aria-pressed='true'] {
-  box-shadow: 0 0 0 1px var(--brown);
-}
-.bars__bar--playing {
-  background: #efe7de;
-  border-color: var(--brown);
-}
-.bars__number {
-  font-size: 12px;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.bars__chord {
-  font-size: 17px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.bars__bar .target-tags {
-  grid-column: 1 / -1;
-}
-.target-tags {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0 var(--sm);
-}
-.target-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-.target-tag__dot {
-  width: 10px;
-  height: 10px;
-  border: 1px solid;
-  border-radius: 50%;
-}
-@media (max-width: 860px) {
-  .bars {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+.key-table--print .key-table__step {
+  min-width: 9px;
+  font-size: 9px;
 }
 
-/* ---------- Backing track controls, at the bottom of the screen ---------- */
+/* ---------- Backing track: the bars under each fretboard ---------- */
 .player {
-  position: sticky;
-  bottom: var(--sm);
-  z-index: 15; /* over the cards, under the app header */
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 10px var(--sm);
-  margin-top: var(--lg);
-  padding: 12px var(--md);
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(14px);
-  border: 1px solid var(--border);
-  border-radius: var(--r-card);
-  box-shadow: var(--shadow-2);
+  margin-top: var(--sm);
 }
 .player__play {
   justify-content: center;
@@ -903,7 +754,7 @@ button.bars__bar:hover,
 }
 .player__bars {
   display: grid;
-  grid-template-columns: repeat(var(--bars), minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -917,7 +768,7 @@ button.bars__bar:hover,
   justify-content: center;
   width: 100%;
   height: 100%;
-  min-height: 58px;
+  min-height: 62px;
   padding: 4px 4px 9px;
   border: 1px solid transparent;
   border-radius: var(--r-chip);
@@ -933,8 +784,31 @@ button.bars__bar:hover,
 .player__bar--out:not(.player__bar--on) {
   opacity: 0.45;
 }
-.player__bar--coming {
+/* The one coming, or the one being edited. */
+.player__bar--marked {
   border-color: var(--brown);
+  box-shadow: 0 0 0 1px var(--brown);
+}
+.player__bar--empty {
+  background: transparent;
+  border: 1px dashed rgba(83, 65, 60, 0.35);
+  font-size: 20px;
+  color: var(--text-muted);
+}
+.player__bar--empty.player__bar--marked {
+  border-style: solid;
+}
+.player__bar--empty:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.player__number {
+  position: absolute;
+  top: 4px;
+  left: 9px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
 }
 .player__bar--on {
   background: var(--brown);
@@ -981,7 +855,39 @@ button.bars__bar:hover,
 .player__beats .player__beat--on {
   opacity: 1;
 }
-/* One low line, and the rest only on demand: the bar floats over the neck. */
+.bar-options {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sm) var(--md);
+  padding: 10px var(--md);
+  background: var(--surface-2);
+  border: 1px dashed var(--brown);
+  border-radius: var(--r-btn);
+}
+.bar-options__hint {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.bar-options__field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sm);
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.bar-options__field select {
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-chip);
+  background: var(--surface);
+  font-size: 14px;
+}
+.bar-options__done {
+  margin-left: auto;
+}
+/* One low line, and the rest only on demand. */
 .player__settings {
   grid-column: 1 / -1;
   display: grid;
@@ -1051,16 +957,7 @@ button.bars__bar:hover,
   font-size: 14px;
   color: var(--text-secondary);
 }
-@media (max-width: 860px) {
-  .player__bars {
-    grid-template-columns: repeat(min(var(--bars), 4), minmax(0, 1fr));
-  }
-}
-/* On a phone the neck needs the room: while playing, only what is playing. */
 @media (max-width: 640px) {
-  .player {
-    padding: 8px;
-  }
   .player__play {
     width: 44px;
   }
@@ -1073,6 +970,10 @@ button.bars__bar:hover,
   }
   .player__chord {
     font-size: 15px;
+  }
+  /* A long chord name takes the whole width; an empty bar keeps its number. */
+  .player__number:has(~ .player__chord) {
+    display: none;
   }
   .player__notes {
     flex-wrap: nowrap; /* a seventh chord's four notes just fit */
@@ -1095,12 +996,6 @@ button.bars__bar:hover,
     flex-direction: column;
     align-items: flex-start;
     gap: 2px;
-  }
-  .player--on .player__settings:not(:has(.player__status)),
-  .player--on .field,
-  .player--on .player__more,
-  .player--on .player__line--more {
-    display: none;
   }
 }
 
@@ -2095,6 +1990,13 @@ button.bars__bar:hover,
 }
 .cell__target .cell__label {
   font-weight: 700;
+}
+/* Choosing a bar's notes: the rest stays to be read, but out of the way. */
+.fretboard-svg--choosing .cell:not(:has(.cell__target)) {
+  opacity: 0.45;
+}
+.fretboard-svg--choosing .cell:not(:has(.cell__target)):hover {
+  opacity: 1;
 }
 /* Audio mode: a finger moving across the strings strums; along them it scrolls. */
 .fretboard-svg--audio {

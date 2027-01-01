@@ -9,9 +9,9 @@ import {
   createFretboard,
   createTabSection,
   normalizeChords,
-  normalizeProgression,
   normalizeSections,
   uid,
+  withoutSongProgression,
 } from './factories';
 import { eraseNote, paintNote } from './pinnedNotes';
 
@@ -26,7 +26,7 @@ interface StoreState {
   duplicateBoard: (boardId: string) => string | null;
   updateBoardMeta: (
     boardId: string,
-    patch: Partial<Pick<Board, 'name' | 'description' | 'strumming' | 'bpm' | 'keyId' | 'progression'>>,
+    patch: Partial<Pick<Board, 'name' | 'description' | 'strumming' | 'bpm' | 'keyId'>>,
   ) => void;
 
   // Section-level actions
@@ -225,9 +225,8 @@ export const useStore = create<StoreState>()(
         const p = (persisted ?? {}) as { boards?: unknown[] };
         const rawBoards = Array.isArray(p.boards) ? p.boards : [];
         const boards = rawBoards.map((raw) => {
-          const b = { ...(raw as Record<string, unknown>) };
+          const b = withoutSongProgression(raw as Record<string, unknown>);
           b.sections = normalizeSections(b);
-          b.progression = normalizeProgression(b.progression);
           delete (b as { fretboards?: unknown }).fretboards;
           return b as unknown as Board;
         });

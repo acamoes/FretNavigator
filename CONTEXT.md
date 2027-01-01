@@ -49,17 +49,18 @@ _Avoid_: dominant alone (that is the 5th degree's function, whatever its chord)
 ### Progressions
 
 **Progression**:
-The song's chords in the order they play, one per 4/4 bar, each a degree of the
-song's key or an outside chord; when the key changes, the chords change with it.
+A fretboard's four bars, in the order they play. Each fretboard has its own; its
+chords are the notes chosen, so they stay the same when the key changes.
 _Avoid_: sequence, order, chords (those shown on a fretboard are its chords)
 
-**Outside chord**:
-A chord of the progression that the key doesn't build: E7 in A minor, Bb in C major.
-It is placed by its distance from the tonic, so it moves with the key too.
-_Avoid_: borrowed chord (only some are), chromatic chord, custom chord
+**Bar**:
+One 4/4 bar of a progression: up to four notes chosen on the fretboard, and the
+chord they make. An empty bar is skipped.
+_Avoid_: box (that is a chord box), slot, step
 
 **Backing track**:
-The progression played on a loop, for playing over.
+A fretboard's progression played on a loop, for playing over. Only one fretboard
+plays at a time.
 _Avoid_: playback, accompaniment
 
 **Loop**:
@@ -79,8 +80,8 @@ sounding.
 _Avoid_: goal note, "the 5th" without saying whose
 
 **Following the chord**:
-Showing on the fretboards every note of the chord sounding, paler than the target
-notes.
+Showing on the fretboard that is playing every note of the chord sounding, paler
+than the target notes.
 _Avoid_: fretboard chords (those are chosen by hand and don't play)
 
 ### Chord boxes
@@ -121,7 +122,7 @@ _Avoid_: glissando, slur (that is the hammer-on / pull-off arc)
 
 **Fretboard chords**:
 The chords shown together on one fretboard, each in its own color. They don't play
-and are independent of the song's progression.
+and are independent of its progression.
 _Avoid_: progression
 
 **Pinned note**:

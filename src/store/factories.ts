@@ -5,7 +5,7 @@ import {
   ChordsSection,
   CustomFingering,
   Fretboard,
-  OutsideChord,
+  FretPosition,
   Progression,
   ProgressionBar,
   Section,
@@ -16,13 +16,14 @@ import {
   TabSection,
 } from '../types';
 import {
+  BARS,
   CHORD_WINDOW,
   DEFAULT_TARGET,
   getTuning,
   isTargetId,
-  MAX_BARS,
   MAX_BASE_FRET,
-  SHAPED_CHORD_TYPES,
+  MAX_NOTES,
+  parseChordId,
 } from '../music-theory';
 
 /** A blank one-bar strumming pattern: 8 rest slots (1 & 2 & 3 & 4 &). */
@@ -35,41 +36,44 @@ function cloneStrumming(p: StrummingPattern | undefined): StrummingPattern | und
 }
 
 /**
- * Coerce a persisted/imported progression: bars on real degrees, known targets.
- * Also deep-copies a clean one. Undefined when there is none.
+ * Coerce a fretboard's persisted/imported progression: every bar there, its notes one
+ * per string, known chords and targets. Also deep-copies a clean one. Undefined when
+ * there is none.
  */
 export function normalizeProgression(raw: unknown): Progression | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const p = raw as { bars?: unknown; target?: unknown; swing?: unknown; drums?: unknown };
   if (!Array.isArray(p.bars)) return undefined;
-  const bars = p.bars.flatMap((b): ProgressionBar[] => {
-    const bar = (b ?? {}) as { degree?: unknown; seventh?: unknown; outside?: unknown; target?: unknown };
-    const degree = bar.degree as number;
-    if (!Number.isInteger(degree) || degree < 1 || degree > 7) return [];
-    return [
-      {
-        degree,
-        seventh: bar.seventh === true ? true : undefined,
-        outside: normalizeOutside(bar.outside),
-        target: isTargetId(bar.target) ? bar.target : undefined,
-      },
-    ];
+  const raws = p.bars as unknown[];
+  const bars = Array.from({ length: BARS }, (_, i): ProgressionBar => {
+    const bar = (raws[i] ?? {}) as { notes?: unknown; chordId?: unknown; target?: unknown };
+    return {
+      notes: normalizeBarNotes(bar.notes),
+      chordId: typeof bar.chordId === 'string' && parseChordId(bar.chordId) ? bar.chordId : undefined,
+      target: isTargetId(bar.target) ? bar.target : undefined,
+    };
   });
   return {
-    bars: bars.slice(0, MAX_BARS),
+    bars,
     target: isTargetId(p.target) ? p.target : DEFAULT_TARGET,
     swing: p.swing === true ? true : undefined,
     drums: p.drums === true ? true : undefined,
   };
 }
 
-/** A chord from outside the key, if it is one that can be played. */
-function normalizeOutside(raw: unknown): OutsideChord | undefined {
-  const { root, type } = (raw ?? {}) as { root?: unknown; type?: unknown };
-  const playable = (SHAPED_CHORD_TYPES as readonly unknown[]).includes(type);
-  return Number.isInteger(root) && (root as number) >= 0 && (root as number) < 12 && playable
-    ? { root: root as number, type: type as string }
-    : undefined;
+/** Positions on a neck, the first on each string, as many as a bar takes. */
+function normalizeBarNotes(raw: unknown): FretPosition[] {
+  if (!Array.isArray(raw)) return [];
+  const upTo = (value: unknown, max: number): value is number =>
+    Number.isInteger(value) && (value as number) >= 0 && (value as number) <= max;
+  const perString = new Map<number, FretPosition>();
+  for (const n of raw) {
+    const { stringIndex, fret } = (n ?? {}) as Partial<Record<keyof FretPosition, unknown>>;
+    if (upTo(stringIndex, 5) && upTo(fret, 24) && !perString.has(stringIndex)) {
+      perString.set(stringIndex, { stringIndex, fret });
+    }
+  }
+  return [...perString.values()].slice(0, MAX_NOTES).sort((a, b) => a.stringIndex - b.stringIndex);
 }
 
 /** Accept legacy string[] or ChordEntry[] and return a clean ChordEntry[]. */
@@ -229,7 +233,12 @@ function normalizeSection(raw: unknown): Section | null {
   // Anything else is a fretboard (legacy sections had no `kind`). Every new
   // kind needs its own branch ABOVE this line, or it is silently rewritten as a
   // malformed fretboard on the next load — merge() runs this on every rehydration.
-  return { ...(raw as Fretboard), kind: 'fretboard', chords: normalizeChords(s.chords) };
+  return {
+    ...(raw as Fretboard),
+    kind: 'fretboard',
+    chords: normalizeChords(s.chords),
+    progression: normalizeProgression(s.progression),
+  };
 }
 
 /** Read a board's sections, accepting the legacy `fretboards` field, cleaned. */
@@ -268,6 +277,7 @@ export function cloneFretboard(fb: Fretboard, label?: string): Fretboard {
       style: { ...n.style },
       ...(n.style2 && { style2: { ...n.style2 } }),
     })),
+    progression: normalizeProgression(fb.progression),
   };
 }
 
@@ -313,16 +323,24 @@ export function cloneSection(section: Section, label?: string): Section {
   }
 }
 
+/**
+ * Drop the progression that boards had when it was the song's (decisions #32). Nothing
+ * reads it, and it would travel along in every export.
+ */
+export function withoutSongProgression<T extends object>(board: T): T {
+  const { progression: _, ...rest } = board as T & { progression?: unknown };
+  return rest as T;
+}
+
 /** Deep-clone a board with fresh ids throughout. */
 export function cloneBoard(board: Board, name?: string): Board {
   const now = Date.now();
   return {
-    ...board,
+    ...withoutSongProgression(board),
     id: uid('board'),
     name: name ?? `${board.name} (copy)`,
     sections: normalizeSections(board).map((s) => cloneSection(s, s.label)),
     strumming: cloneStrumming(board.strumming),
-    progression: normalizeProgression(board.progression),
     createdAt: now,
     updatedAt: now,
   };

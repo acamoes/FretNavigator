@@ -8,14 +8,12 @@ import {
   MAX_BASE_FRET,
   SHAPED_CHORD_TYPES,
 } from '../music-theory';
-import { createChordsSection, createFretboard } from '../store/factories';
 import { ChordBox, CustomFingering } from '../types';
 import {
   chordBoxIsFilled,
   chordBoxName,
   chordBoxShape,
   customFromShape,
-  gridShape,
   manualEdited,
   positionIndex,
   setStartFret,
@@ -184,29 +182,5 @@ describe('inferBarre', () => {
         }
       }
     }
-  });
-});
-
-describe('how the song’s chord grids play a chord', () => {
-  const am = { chordId: '9:min', name: 'Am' };
-  const grid = (...boxes: ChordBox[]) => [createFretboard(), { ...createChordsSection(), boxes }];
-
-  it('is the position chosen there', () => {
-    expect(gridShape(grid({ id: '' }, { id: '9:min', shape: 1 }), am)?.baseFret).toBe(5);
-    expect(gridShape(grid({ id: '0:maj' }), am)).toBeNull();
-    expect(gridShape([createFretboard()], am)).toBeNull();
-  });
-
-  it('can be drawn by hand, if it goes by the chord’s name', () => {
-    const drawn = fingering([X, 0, 2, 2, 1, 3]);
-    expect(gridShape(grid({ id: '9:min', custom: drawn, name: ' Am ' }), am)?.frets).toEqual(drawn.frets);
-    expect(gridShape(grid({ id: '9:min', custom: drawn, name: 'Am/G' }), am)).toBeNull();
-    // In flats or in sharps.
-    const bb = { chordId: '10:maj', name: 'Bb' };
-    expect(gridShape(grid({ id: '', custom: drawn, name: 'A#' }), bb)).not.toBeNull();
-  });
-
-  it('is none when no string of the drawing sounds', () => {
-    expect(gridShape(grid({ id: '', custom: fingering([X, X, X, X, X, X]), name: 'Am' }), am)).toBeNull();
   });
 });

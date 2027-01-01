@@ -1,17 +1,22 @@
 import type { ReactNode } from 'react';
 import { Metronome, playedBpm, Volumes } from '../audio/backing';
 import { GuitarId, GUITARS } from '../audio/guitars';
-import { Lead, LEADS, loopedBars, TARGETS } from '../music-theory';
+import { Lead, LEADS, TARGETS } from '../music-theory';
 import { useAudioSettings } from '../store/useAudioSettings';
 import { setSpeed, speedOn, usePlayer } from '../store/usePlayer';
-import { useStore } from '../store/useStore';
-import { Board, Progression, TargetId } from '../types';
+import { Progression, TargetId } from '../types';
 import type { BackingStatus } from './useBackingTrack';
 
 interface Props {
-  board: Board;
-  /** How many bars the progression has. */
-  bars: number;
+  progression: Progression;
+  onChange: (progression: Progression) => void;
+  /** The song's tempo. */
+  bpm: number | undefined;
+  /** The fretboard's last fret. */
+  lastFret: number;
+  /** The bars that play, and those of them that loop. */
+  filled: number[];
+  looped: number[];
   status: BackingStatus;
   /** Whether the less used settings are open. */
   more: boolean;
@@ -38,19 +43,13 @@ const VOLUMES: { part: keyof Volumes; label: string }[] = [
 const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
 
 /** What to practise on one line; how the backing track sounds, and the rest, under More. */
-export function PlayerSettings({ board, bars, status, more, onMore }: Props) {
-  const updateBoardMeta = useStore((s) => s.updateBoardMeta);
+export function PlayerSettings(props: Props) {
+  const { progression, onChange, bpm, lastFret, filled, looped, status, more, onMore } = props;
   const { guitar, setGuitar, volumes, setVolume } = useAudioSettings();
   const player = usePlayer();
-  const { speed, speedUp, metronome, lead, follow, frets, loop } = player;
+  const { speed, speedUp, metronome, lead, follow, frets } = player;
   const speedNow = speedOn(player);
-
-  const progression = board.progression!;
-  const patch = (change: Partial<Progression>) =>
-    updateBoardMeta(board.id, { progression: { ...progression, ...change } });
-
-  const lastFret = Math.max(0, ...board.sections.map((s) => (s.kind === 'fretboard' ? s.numFrets : 0)));
-  const looped = loopedBars(loop, bars);
+  const patch = (change: Partial<Progression>) => onChange({ ...progression, ...change });
 
   return (
     <div className="player__settings">
@@ -70,26 +69,22 @@ export function PlayerSettings({ board, bars, status, more, onMore }: Props) {
           </select>
         </label>
 
-        {lastFret > 0 && (
-          <RangeField
-            label="Frets"
-            hint="Frets to show the notes on"
-            min={0}
-            max={lastFret}
-            from={Math.min(frets?.from ?? 0, lastFret)}
-            to={Math.min(frets?.to ?? lastFret, lastFret)}
-            onChange={(range) => usePlayer.setState({ frets: range })}
-          />
-        )}
+        <RangeField
+          label="Frets"
+          hint="Frets to show the notes on"
+          values={Array.from({ length: lastFret + 1 }, (_, fret) => fret)}
+          from={Math.min(frets?.from ?? 0, lastFret)}
+          to={Math.min(frets?.to ?? lastFret, lastFret)}
+          onChange={(range) => usePlayer.setState({ frets: range })}
+        />
 
-        {bars > 1 && (
+        {filled.length > 1 && (
           <RangeField
             label="Loop bars"
             hint="Bars to repeat"
-            min={1}
-            max={bars}
-            from={looped.from + 1}
-            to={looped.to + 1}
+            values={filled.map((bar) => bar + 1)}
+            from={looped[0] + 1}
+            to={looped[looped.length - 1] + 1}
             onChange={(range) =>
               usePlayer.setState({ loop: range && { from: range.from - 1, to: range.to - 1 } })
             }
@@ -101,20 +96,20 @@ export function PlayerSettings({ board, bars, status, more, onMore }: Props) {
           <select value={speed} onChange={(e) => setSpeed({ speed: Number(e.target.value) })}>
             {SPEEDS.map((s) => (
               <option key={s} value={s}>
-                {percent(s)} · {Math.round(playedBpm(board.bpm, s))} BPM
+                {percent(s)} · {Math.round(playedBpm(bpm, s))} BPM
               </option>
             ))}
           </select>
           {speedNow !== speed && (
             <span className="player__now">
-              now {Math.round(playedBpm(board.bpm, speedNow))} BPM
+              now {Math.round(playedBpm(bpm, speedNow))} BPM
             </span>
           )}
         </label>
 
         <Check
           label="Follow chord"
-          title="Show the notes of the chord sounding on the fretboards"
+          title="Show the notes of the chord sounding on the fretboard"
           checked={follow}
           onChange={(on) => usePlayer.setState({ follow: on })}
         />
@@ -269,8 +264,8 @@ function Check({ label, title, checked, onChange }: CheckProps) {
 interface RangeFieldProps {
   label: string;
   hint: string;
-  min: number;
-  max: number;
+  /** Every one there is, in order. */
+  values: number[];
   from: number;
   to: number;
   /** In order whichever end was moved; null = everything. */
@@ -278,14 +273,14 @@ interface RangeFieldProps {
 }
 
 /** A stretch of frets or bars, both ends included. */
-function RangeField({ label, hint, min, max, from, to, onChange }: RangeFieldProps) {
-  const choose = (a: number, b: number) =>
-    onChange(
-      Math.min(a, b) === min && Math.max(a, b) === max ? null : { from: Math.min(a, b), to: Math.max(a, b) },
-    );
-  const options = Array.from({ length: max - min + 1 }, (_, i) => (
-    <option key={i} value={min + i}>
-      {min + i}
+function RangeField({ label, hint, values, from, to, onChange }: RangeFieldProps) {
+  const choose = (a: number, b: number) => {
+    const range = { from: Math.min(a, b), to: Math.max(a, b) };
+    onChange(range.from === values[0] && range.to === values[values.length - 1] ? null : range);
+  };
+  const options = values.map((value) => (
+    <option key={value} value={value}>
+      {value}
     </option>
   ));
   return (

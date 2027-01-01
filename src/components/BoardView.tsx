@@ -8,8 +8,7 @@ import { TabCard } from './TabCard';
 import { ChordsCard } from './ChordsCard';
 import { StrummingEditor } from './StrummingEditor';
 import { KeyPanel } from './KeyPanel';
-import { PlayerBar } from './PlayerBar';
-import { useProgressionChords } from './useTargetNotes';
+import { useBoardPlayer } from './useBoardPlayer';
 
 interface Props {
   boardId: string;
@@ -25,7 +24,7 @@ export function BoardView({ boardId, onBack, onReport }: Props) {
   const addTab = useStore((s) => s.addTab);
   const addChords = useStore((s) => s.addChords);
   const speed = usePlayer((s) => speedOn(s));
-  const chords = useProgressionChords(board);
+  const player = useBoardPlayer(board);
 
   if (!board) {
     return (
@@ -90,14 +89,14 @@ export function BoardView({ boardId, onBack, onReport }: Props) {
         <StrummingEditor board={board} />
       </header>
 
-      <KeyPanel board={board} chords={chords} />
+      <KeyPanel board={board} />
 
       <div className="board-view__fretboards">
         {board.sections.map((section, i) => {
           const shared = { key: section.id, board, index: i, total: board.sections.length };
           if (section.kind === 'tab') return <TabCard {...shared} tab={section} />;
           if (section.kind === 'chords') return <ChordsCard {...shared} section={section} />;
-          return <FretboardCard {...shared} fretboard={section} />;
+          return <FretboardCard {...shared} fretboard={section} player={player} />;
         })}
       </div>
 
@@ -112,8 +111,6 @@ export function BoardView({ boardId, onBack, onReport }: Props) {
           + Add chords
         </button>
       </div>
-
-      {chords.length > 0 && <PlayerBar board={board} />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment } from 'react';
 import { chordShape, keySummary } from '../music-theory';
 import { ChordDiagram } from './ChordDiagram';
 
@@ -7,17 +7,24 @@ interface Props {
   keyId: string;
   /** 'screen' = editor panel. 'print' = compact, for the report/PDF. */
   variant?: 'screen' | 'print';
-  /** An extra last column: where each degree comes in the progression (editor only). */
-  order?: (degree: number) => ReactNode;
 }
+
+/** The gap between two notes of the key, in whole tones, by its semitones. */
+const STEPS: Record<number, { label: string; title: string }> = {
+  1: { label: '½', title: 'Half step' },
+  2: { label: '1', title: 'Whole step' },
+  3: { label: '1½', title: 'A step and a half' },
+};
 
 /**
  * The notes of a key and the chord built on each of its degrees. Shared by the
  * board editor and the read-only report, so both read the same harmony.
  */
-export function KeyTable({ keyId, variant = 'screen', order }: Props) {
+export function KeyTable({ keyId, variant = 'screen' }: Props) {
   const summary = keySummary(keyId);
   if (!summary) return null;
+  // On paper the column would push the diagrams from beside the table to below it.
+  const tones = variant === 'screen';
 
   return (
     <div className={`key-table key-table--${variant}`}>
@@ -27,9 +34,14 @@ export function KeyTable({ keyId, variant = 'screen', order }: Props) {
         </h3>
         <p className="key-table__notes">
           {summary.notes.map((n, i) => (
-            <span className="key-table__note" key={i}>
-              {n}
-            </span>
+            <Fragment key={i}>
+              {i > 0 && (
+                <span className="key-table__step" title={STEPS[summary.steps[i - 1]]?.title}>
+                  {STEPS[summary.steps[i - 1]]?.label}
+                </span>
+              )}
+              <span className="key-table__note">{n}</span>
+            </Fragment>
           ))}
         </p>
       </div>
@@ -43,9 +55,9 @@ export function KeyTable({ keyId, variant = 'screen', order }: Props) {
                   <th>Degree</th>
                   <th>Quality</th>
                   <th>Chord</th>
+                  {tones && <th>Notes</th>}
                   <th>7th</th>
                   <th>Function</th>
-                  {order && <th>Order</th>}
                 </tr>
               </thead>
               <tbody>
@@ -56,6 +68,17 @@ export function KeyTable({ keyId, variant = 'screen', order }: Props) {
                       <span className={`quality-tag quality-tag--${c.quality.toLowerCase()}`}>{c.quality}</span>
                     </td>
                     <td className="key-table__chord">{c.triadName}</td>
+                    {tones && (
+                      <td>
+                        <span className="key-table__tones">
+                          {c.triadNotes.map((n) => (
+                            <span className="note-tag" key={n}>
+                              {n}
+                            </span>
+                          ))}
+                        </span>
+                      </td>
+                    )}
                     <td className="key-table__chord" title={c.seventhNotes}>
                       {c.seventhName}
                       {c.isDominant && (
@@ -68,7 +91,6 @@ export function KeyTable({ keyId, variant = 'screen', order }: Props) {
                       )}
                     </td>
                     <td className="key-table__fn">{c.functionName}</td>
-                    {order && <td className="key-table__order">{order(c.degree)}</td>}
                   </tr>
                 ))}
               </tbody>

@@ -9,9 +9,13 @@ export interface FretRange {
 }
 
 interface PlayerState {
+  /** The fretboard played last, or playing: the settings are shown on it. Null = none yet. */
+  fretboardId: string | null;
+  /** The bar whose notes are being chosen, by clicking on its fretboard. */
+  editing: { fretboardId: string; bar: number } | null;
   /** Where the backing track is; null when stopped. */
   at: Beat | null;
-  /** The bars that loop; null = all of them. */
+  /** The bars that loop, of that fretboard; null = all of them. */
   loop: BarRange | null;
   /** Practice speed: a fraction of the song's tempo, which it never changes. */
   speed: number;
@@ -30,6 +34,8 @@ interface PlayerState {
 
 /** How you are practising right now: not part of any board, and gone on reload. */
 export const usePlayer = create<PlayerState>()(() => ({
+  fretboardId: null,
+  editing: null,
   at: null,
   loop: null,
   speed: 1,

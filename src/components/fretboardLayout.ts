@@ -5,6 +5,7 @@
 
 import { Fretboard, NoteStyle } from '../types';
 import {
+  BarNote,
   chordToneRoles,
   Degree,
   degreesFrom,
@@ -73,6 +74,8 @@ export interface BuildOptions {
   target?: TargetView;
   /** The notes of the chord the backing track is on, over everything but the targets. */
   sounding?: NotesView;
+  /** The notes of the bar being edited, where they were chosen; over everything else. */
+  chosen?: BarNote[];
 }
 
 /** Notes to show between two frets, both included; null = on the whole neck. */
@@ -88,13 +91,14 @@ export interface TargetView extends NotesView {
 
 /**
  * A note of the backing track on a position, drawn on top of whatever the position
- * shows: a target, or just part of the chord sounding.
+ * shows: a target, just part of the chord sounding, or one chosen for a bar.
  */
 export interface CellTarget {
-  phase: 'coming' | 'landed' | 'sounding';
-  /** Its degree in the chord ("b3") and its name. */
+  phase: 'coming' | 'landed' | 'sounding' | 'chosen';
+  /** Its degree in the chord ("b3") or, while there is no chord, its name. */
   label: string;
-  note: string;
+  /** Its name, under the degree. */
+  note?: string;
   fill: string;
   stroke: string;
   textColor: string;
@@ -199,7 +203,7 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
           degreesFrom(intervalRoot, intervalKeyId(fb, opts.songKeyId), fb.preferFlats).degrees.map((d) => [d.pc, d]),
         );
   // The interval peek takes the place of all other color, the backing track's included.
-  const { target, sounding } = peekRoot === null ? opts : {};
+  const { target, sounding, chosen } = peekRoot === null ? opts : {};
   const selectedMap = new Map<string, Fretboard['selectedNotes'][number]>();
   for (const n of fb.selectedNotes) selectedMap.set(`${n.stringIndex}:${n.fret}`, n);
 
@@ -300,7 +304,9 @@ export function buildFretboardModel(fb: Fretboard, opts: BuildOptions = {}): Fre
         y,
         behindCapo,
         highlight,
-        target: behindCapo ? undefined : (cellTarget(target, pc, fret) ?? cellSounding(sounding, pc, fret)),
+        target: behindCapo
+          ? undefined
+          : (cellChosen(chosen, si, fret) ?? cellTarget(target, pc, fret) ?? cellSounding(sounding, pc, fret)),
       });
     }
   }
@@ -375,6 +381,15 @@ function peekHighlight(degree: Degree | undefined): CellHighlight {
 function degreeIn(view: NotesView | undefined, pc: PitchClass, fret: number): Degree | undefined {
   if (!view || (view.frets && (fret < view.frets.from || fret > view.frets.to))) return undefined;
   return view.notes.find((d) => d.pc === pc);
+}
+
+/** In its degree's color, like the interval brush; brown while the bar has no chord. */
+function cellChosen(chosen: BarNote[] | undefined, stringIndex: number, fret: number): CellTarget | undefined {
+  const bar = chosen?.find((n) => n.stringIndex === stringIndex && n.fret === fret);
+  if (!bar) return undefined;
+  if (!bar.degree) return { phase: 'chosen', label: bar.note, fill: '#53413c', stroke: '#2f231f', textColor: '#ffffff' };
+  const { label, note, color, stroke } = bar.degree;
+  return { phase: 'chosen', label, note, fill: color, stroke, textColor: pickTextColor(color) };
 }
 
 /** Before the chord arrives, an open ring in its degree's color; as it does, filled in. */

@@ -186,6 +186,22 @@ describe('target notes on the fretboard', () => {
     expect(at(0)[0].target!.fill).not.toBe(DEGREE_COLORS[0].color);
   });
 
+  it('give way to the notes chosen for the bar being edited, which are only where they were put', () => {
+    const at = { stringIndex: 1, fret: 0, midi: 45, pc: 9, note: 'A' };
+    const chosen = (note: object) =>
+      shown(buildFretboardModel(createFretboard(), { chosen: [{ ...at, ...note }] }).cells).map((c) => ({
+        ...c.target!,
+        on: [c.stringIndex, c.fret],
+      }));
+    expect(chosen({ degree: third })).toEqual([
+      expect.objectContaining({ on: [1, 0], phase: 'chosen', label: '3', note: 'A', fill: DEGREE_COLORS[2].color }),
+    ]);
+    // Without a chord there is no degree: just its name.
+    const [unknown] = chosen({});
+    expect(unknown).toMatchObject({ label: 'A' });
+    expect(unknown.note).toBeUndefined();
+  });
+
   it('do not show behind the capo, nor during an interval peek', () => {
     const both = { target: view, sounding: { notes: [third], frets: null } };
     const capo = buildFretboardModel(createFretboard({ capo: 4 }), both);

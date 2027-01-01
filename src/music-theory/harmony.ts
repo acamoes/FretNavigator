@@ -25,6 +25,8 @@ export interface DiatonicChord {
   /** Display symbols, e.g. "Dm" and "Dm7". */
   triadName: string;
   seventhName: string;
+  /** The triad's spelled tones, from its root up: D, F, A. */
+  triadNotes: string[];
   /** The seventh chord's spelled tones, e.g. "D F A C". */
   seventhNotes: string;
   /** Whether the seventh chord is a dominant 7th (G7), on whatever degree. */
@@ -40,6 +42,8 @@ export interface KeySummary {
   scaleName: string;
   /** Spelled scale notes, in degree order. */
   notes: string[];
+  /** Semitones from each note to the next: one fewer than the notes. */
+  steps: number[];
   /** Empty for scales that aren't 7-note (pentatonics, blues). */
   chords: DiatonicChord[];
 }
@@ -145,6 +149,7 @@ function diatonicChords(pcs: PitchClass[], notes: string[], root: PitchClass): D
       seventhId: seventh ? chordId(chordRoot, seventh.id) : '',
       triadName: triad ? `${rootName}${triad.symbol}` : '—',
       seventhName: seventh ? `${rootName}${seventh.symbol}` : '—',
+      triadNotes: [0, 2, 4].map((o) => notes[mod7(i + o)]),
       seventhNotes: [0, 2, 4, 6].map((o) => notes[mod7(i + o)]).join(' '),
       isDominant: seventh?.id === '7',
       functionName,
@@ -170,6 +175,7 @@ export function keySummary(id: string): KeySummary | null {
     tonicName: notes[0],
     scaleName: scale.name,
     notes,
+    steps: scale.intervals.slice(1).map((semitone, i) => semitone - scale.intervals[i]),
     chords: heptatonic ? diatonicChords(pcs, notes, root) : [],
   };
 }

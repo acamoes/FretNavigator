@@ -9,7 +9,7 @@ vi.mock('./guitarPlayer', () => ({
   openBacking: () => ({
     now: () => rig.now,
     heard: () => rig.now,
-    // The bars below are one note each, on the low E: its fret tells them apart.
+    // The bars below are one note each, on the low E: how high it is tells them apart.
     play: (_: string, note: { midi: number; at: number }) => rig.played.push({ what: `bar ${note.midi - 40}`, at: note.at }),
     click: (at: number, strong: boolean) => rig.played.push({ what: strong ? 'CLICK' : 'click', at }),
     drum: (drum: string, _force: number, at: number) => rig.played.push({ what: drum, at }),
@@ -20,7 +20,7 @@ vi.mock('./guitarPlayer', () => ({
 }));
 
 const X = null;
-const bar = (n: number) => [n, X, X, X, X, X];
+const bar = (n: number) => [40 + n, X, X, X, X, X];
 const song = (patch: Partial<Song> = {}): Song => ({
   bars: [0, 1, 2, 3].map(bar),
   loop: null,
@@ -83,6 +83,20 @@ describe('playing the backing track', () => {
     expect(last().round).toBe(2);
   });
 
+  it('skips the bars without notes, in the loop or not', () => {
+    current = song({ bars: [null, bar(1), null, bar(3)] });
+    const playing = start(1);
+    run(4 * 4);
+    expect(bars()).toEqual([-1, 1, 3, 1]);
+    expect(last().round).toBe(1);
+    playing.stop();
+    beats = [];
+    current = song({ bars: [bar(0), null, bar(2), bar(3)], loop: { from: 1, to: 2 } });
+    start(0);
+    run(4 * 4);
+    expect(bars()).toEqual([-1, 0, 2, 2]);
+  });
+
   it('jumps when the bar ends, showing it as the next one at once', () => {
     const playing = start();
     run(4 + 1.5); // the second beat of the first bar
@@ -123,10 +137,10 @@ describe('playing the backing track', () => {
   it('survives bars taken away while it plays', () => {
     start(3);
     run(4 + 1);
-    current = song({ bars: [bar(0), bar(1)] });
+    current = song({ bars: [bar(0), bar(1), null, null] });
     run(8);
     expect(last().bar).toBeLessThan(2);
-    current = song({ bars: [] });
+    current = song({ bars: [null, null, null, null] });
     run(4);
   });
 });

@@ -27,7 +27,7 @@ export interface SelectedNote extends FretPosition {
   style2?: NoteStyle;
 }
 
-/** A chord in the progression, optionally narrowed to a specific voicing. */
+/** A chord shown on a fretboard, optionally narrowed to a specific voicing. */
 export interface ChordEntry {
   /** Chord id "<root>:<chordTypeId>". */
   id: string;
@@ -53,11 +53,13 @@ export interface Fretboard {
   rootNote: number | null;
   /** Key id "<root>:<scaleId>" or null. */
   keyId: string | null;
-  /** Ordered chord progression, each shown in its own color. */
+  /** The fretboard chords, each shown in its own color. They don't play. */
   chords: ChordEntry[];
   /** Prefer flat spelling for note names. */
   preferFlats: boolean;
   selectedNotes: SelectedNote[];
+  /** Its backing track; absent until the first note is put in a bar. */
+  progression?: Progression;
 }
 
 /** A single strum in a bar. `null` hit = a rest (no strum on that eighth). */
@@ -80,31 +82,19 @@ export interface StrummingPattern {
  */
 export type TargetId = 'root' | 'third' | 'fifth' | 'seventh' | 'guide' | 'ninth' | 'new';
 
-/**
- * A chord the key doesn't build, e.g. E7 in A minor or Bb in C major. Its root is a
- * distance from the tonic, so it moves with the key like the rest.
- */
-export interface OutsideChord {
-  /** Semitones above the key's tonic, 0..11. */
-  root: number;
-  /** Chord type id, one of SHAPED_CHORD_TYPES (those with a fingering to play). */
-  type: string;
-}
-
-/** One 4/4 bar of the song's progression. */
+/** One 4/4 bar of a fretboard's progression. */
 export interface ProgressionBar {
-  /** Degree of the song's key, 1..7. The chord follows from it and the key. */
-  degree: number;
-  /** Play the degree's seventh chord instead of its triad. */
-  seventh?: boolean;
-  /** Play this chord instead of the degree's, which the bar goes back to without it. */
-  outside?: OutsideChord;
+  /** The notes it plays, one per string, lowest string first. None = the bar is skipped. */
+  notes: FretPosition[];
+  /** Which of the chords its notes can be, when chosen by hand; absent = the likeliest. */
+  chordId?: string;
   /** This bar's own target note; absent = the progression's. */
   target?: TargetId;
 }
 
-/** The song's chords in playing order, looped as a backing track. */
+/** A fretboard's chords in playing order, looped as a backing track. */
 export interface Progression {
+  /** Always the same number of them (BARS), empty ones included. */
   bars: ProgressionBar[];
   /** The target note of every bar that doesn't have its own. */
   target: TargetId;
@@ -213,8 +203,6 @@ export interface Board {
   sections: Section[];
   /** Optional strumming pattern for the song (shown once at the top of the report). */
   strumming?: StrummingPattern;
-  /** Optional chord progression, as degrees of `keyId`. */
-  progression?: Progression;
   createdAt: number;
   updatedAt: number;
 }

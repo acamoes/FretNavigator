@@ -1,178 +1,206 @@
 import { describe, expect, it } from 'vitest';
-import type { Progression, ProgressionBar, TargetId } from '../types';
+import type { FretPosition, Progression, ProgressionBar, TargetId } from '../types';
 import {
   barAfter,
-  chordShape,
+  BarChord,
+  BarRange,
   chordToneRoles,
-  keySummary,
+  CHORD_TYPES,
+  filledBars,
   Lead,
   loopedBars,
+  Neck,
   progressionChords,
   rootsInKey,
   SCALE_TYPES,
-  SHAPED_CHORD_TYPES,
   targetCue,
   TARGETS,
 } from './index';
 
 const C_MAJOR = '0:major';
-const song = (degrees: (number | ProgressionBar)[], target: TargetId = 'third'): Progression => ({
+// Frets from the low string up; x = not played.
+const C = 'x320xx';
+const F = 'xx321x';
+const G = '320xxx';
+const G7 = '3x343x';
+const AM = 'x0221x';
+const E = '0221xx';
+
+const at = (shape: string): FretPosition[] =>
+  [...shape].flatMap((fret, stringIndex) => (fret === 'x' ? [] : [{ stringIndex, fret: Number(fret) }]));
+type Shape = string | (Partial<ProgressionBar> & { shape: string });
+const progression = (shapes: Shape[], target: TargetId = 'third'): Progression => ({
   target,
-  bars: degrees.map((d) => (typeof d === 'number' ? { degree: d } : d)),
+  bars: shapes.map((s) => {
+    const { shape, ...rest } = typeof s === 'string' ? { shape: s } : s;
+    return { notes: at(shape), ...rest };
+  }),
 });
-const names = (p: Progression, key = C_MAJOR) => progressionChords(p, key).map((c) => c.name);
-const targets = (p: Progression, key = C_MAJOR) =>
-  progressionChords(p, key).map((c) => c.targets.map((t) => `${t.label}=${t.note}`).join(' '));
+const neck = (shapes: Shape[], target?: TargetId, patch: Partial<Neck> = {}): Neck => ({
+  tuningId: 'standard',
+  numFrets: 15,
+  capo: 0,
+  preferFlats: false,
+  keyId: null,
+  progression: progression(shapes, target),
+  ...patch,
+});
+const read = (n: Neck, key?: string, loop?: BarRange | null) => progressionChords(n, key, loop) as BarChord[];
+const names = (n: Neck, key?: string) => progressionChords(n, key).map((c) => c?.name ?? null);
+const targets = (n: Neck, key?: string) => read(n, key).map((c) => c.targets.map((t) => `${t.label}=${t.note}`).join(' '));
+const notes = (n: Neck, key?: string) =>
+  read(n, key).map((c) => c.notes.map((t) => `${t.degree?.label ?? '?'}=${t.note}`).join(' '));
 
 describe('the chords of a progression', () => {
-  it('are degrees of the key, so they follow it', () => {
-    const p = song([1, 1, 4, 5]);
-    expect(names(p)).toEqual(['C', 'C', 'F', 'G']);
-    expect(names(p, '7:major')).toEqual(['G', 'G', 'C', 'D']);
-    expect(names(p, '9:minor')).toEqual(['Am', 'Am', 'Dm', 'Em']);
-    expect(names(p, '3:major')).toEqual(['Eb', 'Eb', 'Ab', 'Bb']);
+  it('are what the notes of each bar make; a bar without notes has none', () => {
+    expect(names(neck([C, '', F, G7]))).toEqual(['C', null, 'F', 'G7']);
+    expect(names(neck([]))).toEqual([]);
+    expect(progressionChords(neck([], undefined, { progression: undefined }))).toEqual([null, null, null, null]);
   });
 
-  it('can mix triads and sevenths', () => {
-    expect(names(song([1, 4, { degree: 5, seventh: true }]))).toEqual(['C', 'F', 'G7']);
+  it('do not change with the key, only how they are spelled', () => {
+    const bar = neck(['x133xx']); // A# F A#
+    const full = neck(['x1333x']); // A# F A# D
+    expect(names(bar)).toEqual(['?']);
+    expect(names(full)).toEqual(['A#']);
+    expect(names({ ...full, preferFlats: true })).toEqual(['Bb']);
+    expect(names(full, '5:major')).toEqual(['Bb']);
+    expect(names(full, C_MAJOR)).toEqual(['Bb']);
+    expect(names({ ...full, keyId: '6:major' }, '5:major')).toEqual(['A#']); // the fretboard's own key first
   });
 
-  it('come with their notes from the root up, spelled in the key', () => {
-    const notes = (p: Progression, key: string) =>
-      progressionChords(p, key).map((c) => c.notes.map((n) => `${n.label}=${n.note}`).join(' '));
-    expect(notes(song([1, 6, { degree: 7, seventh: true }]), '9:minor')).toEqual([
-      'R=A b3=C 5=E',
-      'R=F 3=A 5=C',
-      'R=G 3=B 5=D b7=F',
-    ]);
-    expect(notes(song([1, 4]), '3:major')).toEqual(['R=Eb 3=G 5=Bb', 'R=Ab 3=C 5=Eb']);
+  it('come with the notes chosen, from the lowest up, and what each is in the chord', () => {
+    expect(notes(neck([C, G7]))).toEqual(['R=C 3=E 5=G', 'R=G b7=F 3=B 5=D']);
+    expect(read(neck([C]))[0].notes.map((n) => n.midi)).toEqual([48, 52, 55]);
   });
 
-  it('are none without a key, or in one that builds no chords', () => {
-    expect(progressionChords(song([1, 4]), undefined)).toEqual([]);
-    expect(progressionChords(song([1, 4]), '0:blues')).toEqual([]);
-    expect(progressionChords(song([1, 4]), 'junk')).toEqual([]);
-    expect(progressionChords(undefined, C_MAJOR)).toEqual([]);
+  it('follow the tuning and the capo, which the positions stay in', () => {
+    expect(names(neck([C], 'third', { tuningId: 'd-standard' }))).toEqual(['A#']);
+    // An open string sounds at the capo: D F# and, from the open G string, A.
+    expect(names(neck(['x540xx'], 'third', { capo: 2 }))).toEqual(['D']);
+    expect(names(neck(['x540xx']))).toEqual(['Gmaj7']); // D F# G, without its 3rd
   });
 
-  it('can all be played: every degree of every key has a fingering, as triad and seventh', () => {
-    for (const scale of SCALE_TYPES) {
-      for (let root = 0; root < 12; root++) {
-        for (const chord of keySummary(`${root}:${scale.id}`)!.chords) {
-          expect(chordShape(chord.triadId), chord.triadName).not.toBeNull();
-          expect(chordShape(chord.seventhId), chord.seventhName).not.toBeNull();
-        }
-      }
-    }
+  it('leave out the notes the neck does not have for now', () => {
+    const high = neck([{ shape: C, notes: [...at(C), { stringIndex: 4, fret: 15 }] }]); // and a D
+    expect(names(high)).toEqual(['Cadd9']);
+    expect(names({ ...high, numFrets: 12 })).toEqual(['C']);
+    expect(names(neck([C], 'third', { capo: 5 }))).toEqual(['?']); // only the open string sounds
+  });
+
+  it('can be chosen by hand among those the notes can be', () => {
+    const sixth = 'x322x3'; // C E A G
+    expect(names(neck([sixth]))).toEqual(['C6']);
+    const chosen = neck([{ shape: sixth, chordId: '9:m7' }]);
+    expect(names(chosen)).toEqual(['Am7']);
+    expect(read(chosen)[0].options.map((o) => o.name)).toEqual(['C6', 'Am7']);
+    // A choice the notes no longer allow gives way to what they say.
+    expect(names(neck([{ shape: F, chordId: '9:m7' }]))).toEqual(['F']);
+  });
+
+  it('are unknown when the notes do not say, and then there is nothing to land on', () => {
+    const fifth = neck(['355xxx', C]); // G D G
+    expect(names(fifth)).toEqual(['?', 'C']);
+    expect(read(fifth)[0]).toMatchObject({ chordId: null, tones: [], targets: [] });
+    expect(notes(fifth)[0]).toBe('?=G ?=D ?=G');
+    const chosen = neck([{ shape: '355xxx', chordId: '7:min' }]);
+    expect(names(chosen)).toEqual(['Gm']);
+    expect(targets(chosen)).toEqual(['b3=A#']); // there, though not among the notes chosen
+  });
+
+  it('can be chosen for notes no chord has, which keep their distance from its root', () => {
+    const hendrix = neck([{ shape: '0x678x', chordId: '4:7' }]); // E G# D G
+    expect(names(hendrix)).toEqual(['E7']);
+    expect(notes(hendrix)).toEqual(['R=E 3=G# b7=D b3=G']);
   });
 });
 
 describe('target notes', () => {
   it('are degrees of their own chord, not of the key', () => {
-    expect(targets(song([1, 4, 5], 'fifth'))).toEqual(['5=G', '5=C', '5=D']);
-    expect(targets(song([1, 4, 5], 'root'))).toEqual(['R=C', 'R=F', 'R=G']);
-    expect(targets(song([1, 2], 'third'))).toEqual(['3=E', 'b3=F']);
+    expect(targets(neck([C, F, G], 'fifth'), C_MAJOR)).toEqual(['5=G', '5=C', '5=D']);
+    expect(targets(neck([C, F, G], 'root'), C_MAJOR)).toEqual(['R=C', 'R=F', 'R=G']);
+    expect(targets(neck([C, AM]), C_MAJOR)).toEqual(['3=E', 'b3=C']);
   });
 
-  it('take the 7th from the key even when the chord is played as a triad', () => {
-    expect(targets(song([1, 5], 'seventh'))).toEqual(['7=B', 'b7=F']);
-    expect(targets(song([5], 'guide'))).toEqual(['3=B b7=F']);
-  });
-
-  it('name the 9th, flat where the key makes it so', () => {
-    expect(targets(song([1, 3], 'ninth'))).toEqual(['9=D', 'b9=F']);
-  });
-
-  it('can be only the notes the chord before did not have, the last bar coming before the first', () => {
-    expect(targets(song([1, 6], 'new'))).toEqual(['5=G', 'R=A']);
-    expect(targets(song([5, { degree: 5, seventh: true }], 'new'))).toEqual(['', 'b7=F']);
-  });
-
-  it('can be one bar’s own', () => {
-    expect(targets(song([1, { degree: 4, target: 'root' }, 5]))).toEqual(['3=E', 'R=F', '3=B']);
-  });
-
-  it('exist for every option on every degree of every seven-note key', () => {
-    for (const scale of SCALE_TYPES.filter((s) => s.intervals.length === 7)) {
-      for (const { id } of TARGETS) {
-        for (const chord of progressionChords(song([1, 2, 3, 4, 5, 6, 7], id), `0:${scale.id}`)) {
-          expect(chord.targets.length, `${scale.id} ${chord.name} ${id}`).toBeGreaterThan(0);
-        }
-      }
-    }
-  });
-});
-
-describe('chords from outside the key', () => {
-  const out = (root: number, type: string): ProgressionBar => ({ degree: 1, outside: { root, type } });
-  const notes = (p: Progression, key: string) =>
-    progressionChords(p, key).map((c) => c.notes.map((n) => `${n.label}=${n.note}`).join(' '));
-
-  it('are spelled from the key, and move with it', () => {
-    // Am G F E, and C Bb F.
-    const andalusian = song([1, 7, 6, out(7, 'maj')]);
-    expect(names(andalusian, '9:minor')).toEqual(['Am', 'G', 'F', 'E']);
-    expect(names(andalusian, '2:minor')).toEqual(['Dm', 'C', 'Bb', 'A']);
-    expect(notes(andalusian, '9:minor')[3]).toBe('R=E 3=G# 5=B');
-    const rock = song([1, out(10, 'maj'), 4]);
-    expect(names(rock)).toEqual(['C', 'Bb', 'F']);
-    expect(names(rock, '4:major')).toEqual(['E', 'D', 'A']);
-    expect(notes(rock, C_MAJOR)[1]).toBe('R=Bb 3=D 5=F');
-  });
-
-  it('make a blues of three dominant 7ths', () => {
-    const blues = song([out(0, '7'), out(5, '7'), out(7, '7')], 'guide');
-    expect(names(blues, '9:major')).toEqual(['A7', 'D7', 'E7']);
-    expect(targets(blues, '9:major')).toEqual(['3=C# b7=G', '3=F# b7=C', '3=G# b7=D']);
-  });
-
-  it('stand on the degree their root belongs to', () => {
-    const at = (key: string, root: number) => progressionChords(song([out(root, 'maj')]), key)[0].degree;
-    expect(at(C_MAJOR, 10)).toBe(7);
-    expect(at('9:minor', 7)).toBe(5);
-    expect(at('9:minor', 10)).toBe(7);
-  });
-
-  it('take from the key the targets they do not have themselves', () => {
+  it('take from the key the 7th and the 9th the chord does not have', () => {
+    expect(targets(neck([C, G], 'seventh'), C_MAJOR)).toEqual(['7=B', 'b7=F']);
+    expect(targets(neck([G], 'guide'), C_MAJOR)).toEqual(['3=B b7=F']);
+    expect(targets(neck([C], 'ninth'), C_MAJOR)).toEqual(['9=D']);
     // E over A minor: its 7th is the key's D, its 9th the key's F.
-    expect(targets(song([out(7, 'maj')], 'seventh'), '9:minor')).toEqual(['b7=D']);
-    expect(targets(song([out(7, 'maj')], 'ninth'), '9:minor')).toEqual(['b9=F']);
-    expect(targets(song([5, out(7, 'maj')], 'new'), '9:minor')).toEqual(['b3=G', '3=G#']);
+    expect(targets(neck([E], 'seventh'), '9:minor')).toEqual(['b7=D']);
+    expect(targets(neck([E], 'ninth'), '9:minor')).toEqual(['b9=F']);
+  });
+
+  it('take them from the chord’s own major or minor scale without a key of seven notes', () => {
+    for (const key of [undefined, 'junk', '0:blues']) {
+      expect(targets(neck([C, AM], 'seventh'), key)).toEqual(['7=B', 'b7=G']);
+      expect(targets(neck([C, AM], 'ninth'), key)).toEqual(['9=D', '9=B']);
+    }
+    // The fretboard's pentatonic doesn't hide the song's key.
+    expect(targets(neck([G], 'seventh', { keyId: '0:major-pentatonic' }), C_MAJOR)).toEqual(['b7=F']);
+  });
+
+  it('call the 9th so in a chord that has it, and do not take it for the 3rd', () => {
+    const add9 = neck([{ shape: C, notes: [...at(C), { stringIndex: 4, fret: 3 }] }]);
+    expect(names(add9)).toEqual(['Cadd9']);
+    expect(targets(add9)).toEqual(['3=E']);
+    expect(notes(add9)).toEqual(['R=C 3=E 5=G 9=D']);
   });
 
   it('land on the suspended note where a sus chord has no 3rd', () => {
-    expect(targets(song([out(7, 'sus4'), out(7, 'sus2')]))).toEqual(['4=C', '2=A']);
+    expect(targets(neck(['x330xx', 'x300xx']))).toEqual(['4=F', '2=D']);
   });
 
-  it('can be any root and type in any key: playable, every note named once, every target there', () => {
-    // All of them in one long progression, each bar with its own target.
+  it('can be only the notes the chord before did not have, the last bar coming before the first', () => {
+    expect(targets(neck([C, AM], 'new'))).toEqual(['5=G', 'R=A']);
+    expect(targets(neck([G, G7], 'new'))).toEqual(['', 'b7=F']);
+  });
+
+  it('after notes without a chord, are those not among them', () => {
+    expect(targets(neck(['355xxx', G], 'new'))[1]).toBe('3=B');
+  });
+
+  it('can be one bar’s own', () => {
+    expect(targets(neck([C, { shape: F, target: 'root' }, G]), C_MAJOR)).toEqual(['3=E', 'R=F', '3=B']);
+  });
+
+  it('are there for any chord in any key, or none, with every note named once', () => {
+    const OPEN = [4, 9, 2, 7, 11];
     const roots = Array.from({ length: 12 }, (_, root) => root);
-    const all = song(
-      roots.flatMap((root) =>
-        SHAPED_CHORD_TYPES.flatMap((type) => TARGETS.map(({ id }) => ({ ...out(root, type), target: id }))),
+    const keys = [null, ...SCALE_TYPES.filter((s) => s.intervals.length === 7).flatMap((s) => roots.map((r) => `${r}:${s.id}`))];
+    const bars = roots.flatMap((root) =>
+      CHORD_TYPES.flatMap((type) =>
+        TARGETS.map(({ id }) => ({
+          // Its own notes, without the 5th if it has five: a bar takes four.
+          notes: type.intervals
+            .filter((i) => type.intervals.length < 5 || i !== 7)
+            .map((i, stringIndex) => ({ stringIndex, fret: (root + i - OPEN[stringIndex] + 24) % 12 })),
+          chordId: `${root}:${type.id}`,
+          target: id,
+        })),
       ),
     );
     const sorted = (pcs: Iterable<number>) => [...pcs].sort((a, b) => a - b).join();
     const wrong: string[] = [];
-    for (const scale of SCALE_TYPES.filter((s) => s.intervals.length === 7)) {
-      for (const tonic of roots) {
-        const chords = progressionChords(all, `${tonic}:${scale.id}`);
-        expect(chords).toHaveLength(all.bars.length);
-        for (const c of chords) {
-          const fine =
-            c.name.startsWith(c.notes[0].note) &&
-            sorted(c.notes.map((n) => n.pc)) === sorted(chordToneRoles(c.chordId).keys()) &&
-            (c.targetId === 'new' || c.targets.length > 0) &&
-            c.targets.every((t) => /^(R|[b#]{0,2}[1-9])$/.test(t.label));
-          if (!fine) wrong.push(`${tonic}:${scale.id} ${c.name} ${c.targetId}`);
-        }
-      }
+    for (const keyId of keys) {
+      const chords = read({ ...neck([]), keyId, progression: { bars, target: 'third' } });
+      expect(chords).toHaveLength(bars.length);
+      chords.forEach((c, i) => {
+        const fine =
+          c.chordId === bars[i].chordId &&
+          c.name.startsWith(c.tones[0].note) &&
+          sorted(c.tones.map((n) => n.pc)) === sorted(chordToneRoles(c.chordId).keys()) &&
+          (c.targetId === 'new' || c.targets.length > 0) &&
+          c.targets.every((t) => /^(R|[b#]{0,2}[1-9])$/.test(t.label) && t.note);
+        if (!fine) wrong.push(`${keyId} ${c.name} ${c.targetId}`);
+      });
     }
     expect(wrong).toEqual([]);
-    for (const { outside } of all.bars) expect(chordShape(`${outside!.root}:${outside!.type}`)).not.toBeNull();
   });
+});
 
-  it('offer all twelve roots, the key’s own by their names', () => {
+describe('the names of a key’s twelve notes', () => {
+  it('are its own, and what the others are usually heard as', () => {
     expect(rootsInKey(C_MAJOR).map((r) => r.name).join(' ')).toBe('C Db D Eb E F F# G Ab A Bb B');
     expect(rootsInKey('9:minor').map((r) => r.name).join(' ')).toBe('A Bb B C C# D D# E F F# G G#');
     expect(rootsInKey('1:major').find((r) => r.root === 3)!.name).toBe('E'); // not Fb
@@ -181,29 +209,35 @@ describe('chords from outside the key', () => {
 });
 
 describe('looping some of the bars', () => {
-  it('goes from the last of them back to the first, and to the next bar otherwise', () => {
-    const loop = { from: 2, to: 3 };
-    expect([0, 1, 2, 3, 4, 5].map((bar) => barAfter(bar, 6, loop))).toEqual([1, 2, 3, 2, 5, 0]);
+  it('goes from the last of them back to the first, and to the next with notes otherwise', () => {
+    const after = (filled: number[], looped: number[]) => filled.map((bar) => barAfter(bar, filled, looped));
+    expect(after([0, 1, 2, 3], [1, 2])).toEqual([1, 2, 1, 0]);
+    expect(after([0, 2, 3], [0, 2, 3])).toEqual([2, 3, 0]);
   });
 
-  it('keeps to the bars there are', () => {
-    expect(loopedBars(null, 4)).toEqual({ from: 0, to: 3 });
-    expect(loopedBars({ from: 1, to: 9 }, 4)).toEqual({ from: 1, to: 3 });
-    expect(loopedBars({ from: 6, to: 9 }, 4)).toEqual({ from: 0, to: 3 });
+  it('keeps to the bars with notes, or to all of them if the stretch has none', () => {
+    expect(filledBars([{}, null, {}, null])).toEqual([0, 2]);
+    expect(loopedBars([0, 2, 3], null)).toEqual([0, 2, 3]);
+    expect(loopedBars([0, 2, 3], { from: 1, to: 2 })).toEqual([2]);
+    expect(loopedBars([0, 2], { from: 3, to: 3 })).toEqual([0, 2]);
+    expect(loopedBars([], null)).toEqual([]);
   });
 
   it('makes the last bar of the loop the one before its first', () => {
-    const p = song([1, 4, 5, 1], 'new');
-    const looped = (loop: { from: number; to: number } | null) =>
-      progressionChords(p, C_MAJOR, loop).map((c) => c.targets.map((t) => t.note).join(' '));
-    expect(looped(null)[1]).toBe('F A'); // after C
-    expect(looped({ from: 1, to: 2 })[1]).toBe('F A C'); // after G
-    expect(progressionChords(p, C_MAJOR, { from: 1, to: 1 })[1].changes).toBe(false);
+    const p = neck([C, F, G, C], 'new');
+    const looped = (loop: BarRange | null) => read(p, C_MAJOR, loop)[1].targets.map((t) => t.note).join(' ');
+    expect(looped(null)).toBe('F A'); // after C
+    expect(looped({ from: 1, to: 2 })).toBe('F A C'); // after G
+    expect(read(p, C_MAJOR, { from: 1, to: 1 })[1].changes).toBe(false);
+  });
+
+  it('looks past the bars without notes for the one before', () => {
+    expect(read(neck([C, '', C, F])).map((c) => c?.changes)).toEqual([true, undefined, false, true]);
   });
 });
 
 describe('when targets show', () => {
-  const chords = progressionChords(song([1, 1, 4, 5]), C_MAJOR);
+  const chords = progressionChords(neck([C, C, F, G]), C_MAJOR);
   const cue = (bar: number, beat: number, opening = false, of = chords, next = (bar + 1) % of.length, lead?: Lead) =>
     targetCue(of, { bar, beat, opening, next, round: 0 }, lead);
 
@@ -244,7 +278,7 @@ describe('when targets show', () => {
   });
 
   it('for the first chord after the count-in even if the loop ends on it too', () => {
-    const same = progressionChords(song([1, 4, 1]), C_MAJOR);
+    const same = progressionChords(neck([C, F, C]), C_MAJOR);
     expect(cue(-1, 3, true, same)).toEqual({ bar: 0, phase: 'coming' });
     expect(cue(0, 0, true, same)).toEqual({ bar: 0, phase: 'landed' });
     expect(cue(2, 3, false, same)).toBeNull();
@@ -252,11 +286,13 @@ describe('when targets show', () => {
   });
 
   it('for the same chord when it becomes a seventh, or its target changes', () => {
-    const p = progressionChords(song([5, { degree: 5, seventh: true }, { degree: 5, seventh: true, target: 'root' }]), C_MAJOR);
-    expect(p.map((c) => c.changes)).toEqual([true, true, true]);
+    expect(read(neck([G, G7, { shape: G7, target: 'root' }])).map((c) => c.changes)).toEqual([true, true, true]);
   });
 
-  it('never when stopped', () => {
+  it('never for notes without a chord, nor when stopped', () => {
+    const unknown = progressionChords(neck([C, '355xxx']));
+    expect(cue(0, 3, false, unknown)).toBeNull();
+    expect(cue(1, 3, false, unknown)).toEqual({ bar: 0, phase: 'coming' });
     expect(targetCue(chords, null)).toBeNull();
     expect(targetCue([], { bar: 0, beat: 0, opening: true, next: 0, round: 0 })).toBeNull();
   });

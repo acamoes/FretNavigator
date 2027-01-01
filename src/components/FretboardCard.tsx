@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Board, Fretboard, NoteStyle } from '../types';
+import { Board, Fretboard, NoteStyle, Progression } from '../types';
 import { useStore } from '../store/useStore';
 import { DEFAULT_NOTE_STYLE, intervalBrushStyle } from '../store/colorPresets';
+import { patchBar, toggleNote } from '../store/progression';
 import { useAudioSettings } from '../store/useAudioSettings';
+import { usePlayer } from '../store/usePlayer';
 import { pluck, wakeAudio } from '../audio/guitarPlayer';
 import {
   chordDisplayName,
@@ -16,21 +18,25 @@ import { AudioHint } from './AudioHint';
 import { effectiveRootNote, intervalKeyId, pitchClassAt } from './fretboardLayout';
 import { FretboardControls } from './FretboardControls';
 import { FretboardDiagram } from './FretboardDiagram';
+import { FretboardPlayer } from './FretboardPlayer';
 import { IntervalLegend } from './IntervalLegend';
 import { NoteBrush, Tool } from './NoteBrush';
+import type { BoardPlayer } from './useBoardPlayer';
 import { useGuitarSound } from './useGuitarSound';
 import { useHoldPeek } from './useHoldPeek';
-import { useTargetNotes } from './useTargetNotes';
+import { useProgressionChords, useTargetNotes } from './useTargetNotes';
 
 interface Props {
   board: Board;
   fretboard: Fretboard;
   index: number;
   total: number;
+  /** The board's player, for this fretboard's backing track. */
+  player: BoardPlayer;
 }
 
-/** One interactive fretboard within a board (header + controls + diagram). */
-export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
+/** One interactive fretboard within a board (header + controls + diagram + backing track). */
+export function FretboardCard({ board, fretboard: fb, index, total, player }: Props) {
   const [brush, setBrush] = useState<NoteStyle>(DEFAULT_NOTE_STYLE);
   // Transient, like the brush: paint each clicked note by its interval from the root.
   const [byInterval, setByInterval] = useState(false);
@@ -47,7 +53,12 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
   const peek = useHoldPeek();
 
   // Transient: what to land on next, and the chord sounding, while the backing track plays.
-  const { target, sounding } = useTargetNotes(board);
+  const chords = useProgressionChords(fb, board.keyId);
+  const { target, sounding } = useTargetNotes(fb.id, chords);
+
+  // Transient: the bar of the backing track whose notes clicks choose.
+  const editing = usePlayer((s) => (s.editing?.fretboardId === fb.id ? s.editing.bar : null));
+  const barNotes = editing === null ? [] : (chords[editing]?.notes ?? []);
 
   const { guitar, setGuitar } = useAudioSettings();
   const sound = useGuitarSound(playing, guitar);
@@ -72,12 +83,26 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
     setKeepDraft([]);
   };
 
+  const setProgression = (progression: Progression) => updateFretboard(board.id, fb.id, { progression });
+  const editBar = (bar: number | null) => {
+    if (bar !== null) cancelRefine(); // a click does one thing at a time
+    usePlayer.setState({ editing: bar === null ? null : { fretboardId: fb.id, bar } });
+  };
+  // Taking up a tool means clicks are for it again.
+  const leaveBar = () => {
+    if (editing !== null) editBar(null);
+  };
+
   const handleToolChange = (next: Tool) => {
+    leaveBar();
     if (next === 'audio') wakeAudio(); // must happen inside the click
     setTool(next);
   };
   // Choosing notes to keep needs clicks to pick notes, not play them.
-  const stopPlaying = () => setTool((t) => (t === 'audio' ? 'brush' : t));
+  const stopPlaying = () => {
+    leaveBar();
+    setTool((t) => (t === 'audio' ? 'brush' : t));
+  };
 
   const startRefine = () => {
     if (focusedChordIndex === null || !focusedChord) return;
@@ -119,14 +144,28 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
     cancelRefine();
   };
 
-  /** Eraser, right-click or Delete: unpin the note. Does nothing while refining. */
+  /** Eraser, right-click or Delete: unpin the note or take it out of the bar. Does nothing while refining. */
   const handleCellErase = (stringIndex: number, fret: number) => {
     if (refining) return;
+    if (editing !== null) {
+      if (barNotes.some((n) => n.stringIndex === stringIndex && n.fret === fret)) handleCellClick(stringIndex, fret);
+      return;
+    }
     if (!fb.selectedNotes.some((n) => n.stringIndex === stringIndex && n.fret === fret)) return;
     eraseNote(board.id, fb.id, stringIndex, fret);
   };
 
   const handleCellClick = (stringIndex: number, fret: number) => {
+    // Editing a bar: the note goes in or out of it, and nothing is pinned. Notes the
+    // neck no longer shows are left behind, or they would take up room unseen.
+    if (editing !== null) {
+      const notes = toggleNote(barNotes, { stringIndex, fret });
+      // Without notes, a chord chosen for them by hand has nothing to say either.
+      const patch = notes.length > 0 ? { notes } : { notes, chordId: undefined };
+      if (notes !== barNotes) setProgression(patchBar(fb.progression, editing, patch));
+      return;
+    }
+
     // Refine mode: clicking a chord tone toggles it in the "keep" selection.
     if (refiningChordIndex !== null) {
       const entry = fb.chords[refiningChordIndex];
@@ -268,15 +307,26 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
             onCellClick={handleCellClick}
             onCellErase={handleCellErase}
             peek={peek}
-            onPlay={playing ? handlePlay : undefined}
+            onPlay={playing && editing === null ? handlePlay : undefined}
             songKeyId={board.keyId}
             focusedChordIndex={focusedChordIndex}
             refine={refining ? { chordIndex: refiningChordIndex!, keepKeys: new Set(keepDraft) } : undefined}
             target={target}
             sounding={sounding}
+            chosen={editing === null ? undefined : barNotes}
           />
         </div>
       </div>
+
+      <FretboardPlayer
+        fretboard={fb}
+        chords={chords}
+        bpm={board.bpm}
+        player={player}
+        editing={editing}
+        onEdit={editBar}
+        onChange={setProgression}
+      />
 
       <div className="fb-card__legend no-print">
         {playing ? (
@@ -289,9 +339,15 @@ export function FretboardCard({ board, fretboard: fb, index, total }: Props) {
       <div className="fb-card__footer no-print">
         <NoteBrush
           value={brush}
-          onChange={setBrush}
+          onChange={(next) => {
+            leaveBar();
+            setBrush(next);
+          }}
           byInterval={byInterval}
-          onByIntervalChange={setByInterval}
+          onByIntervalChange={(on) => {
+            leaveBar();
+            setByInterval(on);
+          }}
           tool={tool}
           onToolChange={handleToolChange}
           guitar={guitar}

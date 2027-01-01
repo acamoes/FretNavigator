@@ -9,14 +9,17 @@ interface BackingTrack {
   status: BackingStatus;
   /** Play from a bar. While it plays, go there when the bar sounding ends. */
   playFrom: (bar: number) => void;
+  /** Play from a bar of the song that is about to take this one's place. */
+  playNext: (bar: number) => void;
   stop: () => void;
 }
 
 /**
  * Plays the song until stopped or unmounted, and tells `usePlayer` where it is.
- * Changes to the song are heard as it plays.
+ * Changes to the song are heard as it plays; another `songId` stops it, and what
+ * plays from then on starts with its own count-in.
  */
-export function useBackingTrack(song: Song): BackingTrack {
+export function useBackingTrack(song: Song, songId: string | null): BackingTrack {
   const [status, setStatus] = useState<BackingStatus>('stopped');
   const on = status === 'loading' || status === 'playing';
   const latest = useRef(song);
@@ -50,7 +53,7 @@ export function useBackingTrack(song: Song): BackingTrack {
       release();
       usePlayer.setState({ at: null, speedFrom: 0 });
     };
-  }, [on]);
+  }, [on, songId]);
 
   useEffect(() => {
     if (!on) return;
@@ -66,16 +69,18 @@ export function useBackingTrack(song: Song): BackingTrack {
     };
   }, [on, song.guitar]);
 
+  const playNext = (bar: number) => {
+    start.current = bar;
+    wakeAudio(); // must happen inside the click
+    setStatus('loading');
+  };
+
   return {
     status,
+    playNext,
     playFrom: (bar) => {
-      start.current = bar;
-      if (playing.current) {
-        playing.current.jump(bar);
-      } else {
-        wakeAudio(); // must happen inside the click
-        setStatus('loading');
-      }
+      if (playing.current) playing.current.jump(bar);
+      else playNext(bar);
     },
     stop: () => setStatus('stopped'),
   };

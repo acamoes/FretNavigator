@@ -82,17 +82,17 @@ export function drumHits(slot: number): { drum: Drum; force: number }[] {
 
 export interface Stroke {
   stringIndex: number;
-  fret: number;
+  midi: number;
   force: number;
   /** Seconds after the strum begins. */
   delay: number;
   muted: boolean;
 }
 
-/** The strings a strum sounds on a fingering, in the order the hand meets them. */
-export function strokes(frets: (number | null)[], { hit, accent }: StrumSlot): Stroke[] {
+/** The strings a strum sounds, in the order the hand meets them. `pitches`: MIDI note per string, null = not played. */
+export function strokes(pitches: (number | null)[], { hit, accent }: StrumSlot): Stroke[] {
   if (!hit) return [];
-  const played = frets.flatMap((fret, stringIndex) => (fret === null ? [] : [{ stringIndex, fret }]));
+  const played = pitches.flatMap((midi, stringIndex) => (midi === null ? [] : [{ stringIndex, midi }]));
   // Upstrokes brush the high strings, from the top; the bass is the lowest one alone.
   const met = hit === 'up' ? played.reverse().slice(0, 4) : hit === 'bass' ? played.slice(0, 1) : played;
   const force = (hit === 'up' ? 0.42 : hit === 'bass' ? 0.65 : 0.5) + (accent ? 0.2 : 0);

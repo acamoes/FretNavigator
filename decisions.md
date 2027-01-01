@@ -872,3 +872,43 @@ Am–G–F–E or a blues couldn't be written at all.
 least are under **More**. An older copy of the app opens a board with outside chords but
 plays the degree's own chord instead, and drops them when it saves. Songs with barre
 chords sound different from before, since their positions are closer together.
+
+## 32. A backing track per fretboard, written in notes (supersedes #30's song progression and #31's outside chords)
+**2027-01-01 · Accepted**
+
+**Context.** The progression belonged to the song and was built from the key table's Order
+column, as degrees of the key. What was needed is a backing track for each fretboard (a
+verse, a solo), made of the voicings actually played there.
+
+**Decision.** `Fretboard.progression`: four bars, each up to four notes clicked on that
+fretboard. The chord is read from the notes; playing and target notes stay as in #30 and #31.
+
+- *Bars store positions, not chords.* What you see is what you hear, so the catalog
+  fingerings, the song's chord grids and `nearestShapes` no longer have a say. Like pinned
+  notes, positions stay when the tuning or the capo changes, and the chord is read again.
+  The price: changing the key no longer moves the chords.
+- *One note per string*, as on the instrument: another on the same string takes its place.
+- *The bar always proposes a chord when three different notes allow one* (`readChord`).
+  Chords with exactly those notes come before incomplete ones, and the lowest note is the
+  likeliest root: C E G A is a C6, A C E G an Am7. The choice is stored only when made by
+  hand (`chordId`), and ignored while the notes don't allow it.
+- *With one or two notes, or notes no chord has, the bar is "?"*: it plays, but there is
+  nothing to land on until a chord is chosen. Most pairs of notes are in a dozen chords or more.
+- *Highlights follow the chord, not the notes chosen*: a C7 without its 5th still shows G.
+- *Around the chord goes the key*: the fretboard's, or else the song's, whichever has
+  seven notes. With neither, the chord's own major or minor scale.
+- *Empty bars are skipped*, so there is no need to say how many there are. All four keep
+  their place (`null` in `progressionChords`), so a bar's number is always its index.
+- *One player per board* (`useBoardPlayer`), not one per card: playing a fretboard stops
+  the other, and its settings show only there. It is no longer stuck to the bottom of the
+  screen, since the bars are next to the neck they belong to.
+- *A click on a bar edits it, or goes to it while it plays*: stop first to edit. Which bar
+  is being edited is in `usePlayer`, as Space and Play start from it.
+- *Target, swing and drums are the fretboard's; tempo and strumming pattern, the song's.*
+- *The song's old progressions are dropped*, not converted: degrees don't say where on the
+  neck to play them. `withoutSongProgression` takes them out on load and import.
+- *No `SCHEMA_VERSION` bump*: an optional field, read by `normalizeProgression`.
+
+**Consequences.** The key table gave its last column back and gained one with each chord's
+notes, on screen only: on paper it would push the diagrams below the table (#28). Its key
+line shows the step between notes. A song of more than four bars needs more fretboards.

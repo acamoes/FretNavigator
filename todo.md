@@ -11,8 +11,8 @@ _Last updated: 2027-01-01_
       down to a bass's register (see [decisions.md #30](decisions.md)).
 - [ ] _(Optional)_ **More drum beats** — there is one, a plain rock beat, which swing
       turns into a shuffle (see [decisions.md #31](decisions.md)).
-- [ ] _(Optional)_ **Progression extensions** — two chords in a bar, other time
-      signatures.
+- [ ] _(Optional)_ **Progression extensions** — more than four bars, two chords in a
+      bar, other time signatures.
 - [ ] **`npm run preview` shows a blank page** — `vite preview` serves at `/` what was
       built for `/FretNavigator/`. Until `vite.config.ts` tells them apart, pass
       `-- --base /FretNavigator/`.

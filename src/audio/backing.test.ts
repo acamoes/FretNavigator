@@ -11,7 +11,7 @@ import {
   strokes,
 } from './backing';
 
-const OPEN_C = [null, 3, 2, 0, 1, 0];
+const OPEN_C = [null, 48, 52, 55, 60, 64];
 const strings = (hit: Parameters<typeof strokes>[1]) => strokes(OPEN_C, hit).map((s) => s.stringIndex);
 
 describe('strumming the backing track', () => {

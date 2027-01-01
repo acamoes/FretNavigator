@@ -6,7 +6,6 @@ import {
   chordShapes,
   chordToneRoles,
   mod12,
-  nearestShapes,
   pitchAt,
   SHAPED_CHORD_TYPES,
 } from './index';
@@ -123,40 +122,6 @@ describe('chord shapes', () => {
           expect(frets[barre.from], `${id} barres from a muted string`).not.toBeNull();
         }
       }
-    }
-  });
-});
-
-describe('the nearest shapes for a loop', () => {
-  const frets = (ids: string[]) => nearestShapes(ids.map(chordShapes)).map((s) => s?.baseFret);
-
-  it('stay down the neck, in open chords, where they can', () => {
-    expect(frets(['0:maj', '7:maj', '9:min', '5:maj'])).toEqual([1, 1, 1, 1]);
-  });
-
-  it('do not jump: Eb Bb Cm Ab stays between the 3rd and the 6th fret', () => {
-    expect(frets(['3:maj', '10:maj', '0:min', '8:maj'])).toEqual([6, 6, 3, 4]);
-  });
-
-  it('settle around a chord with only one', () => {
-    const am = chordShapes('9:min')[1]; // at the 5th
-    expect(nearestShapes([[am], chordShapes('2:min')]).map((s) => s!.baseFret)).toEqual([5, 5]);
-  });
-
-  it('skip chords without any', () => {
-    expect(nearestShapes([])).toEqual([]);
-    expect(nearestShapes([[], []])).toEqual([null, null]);
-    expect(nearestShapes([[], chordShapes('0:maj'), []]).map((s) => s?.baseFret)).toEqual([undefined, 1, undefined]);
-  });
-
-  it('move the hand as little as any other choice would', () => {
-    const travel = (shapes: { baseFret: number }[]) =>
-      shapes.reduce((sum, s, i) => sum + Math.abs(s.baseFret - shapes[(i + 1) % shapes.length].baseFret), 0);
-    for (let n = 0; n < 60; n++) {
-      const ids = [0, 1, 2, 3, 4].map((i) => `${(n * (i + 2) + i * 5) % 12}:${SHAPED_CHORD_TYPES[(n + i) % 15]}`);
-      const options = ids.map(chordShapes);
-      const every = options.reduce<(typeof options)[number][]>((all, o) => all.flatMap((a) => o.map((s) => [...a, s])), [[]]);
-      expect(travel(nearestShapes(options).map((s) => s!)), ids.join(' ')).toBe(Math.min(...every.map(travel)));
     }
   });
 });

@@ -1,82 +1,107 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_BARS } from '../music-theory';
-import type { Progression } from '../types';
-import { cloneBoard, createBoard, normalizeProgression } from './factories';
+import { BARS, MAX_NOTES } from '../music-theory';
+import type { Fretboard, FretPosition, Progression } from '../types';
+import { cloneBoard, cloneFretboard, createBoard, createFretboard, normalizeProgression, normalizeSections } from './factories';
 import { deserializeBoards, serializeBoard } from './ioBoard';
-import { addBar, moveBar, patchBar, removeBar } from './progression';
+import { clearBar, createProgression, moveBar, nextEmptyBar, patchBar, toggleNote } from './progression';
 
-const degrees = (p: Progression) => p.bars.map((b) => b.degree);
+const at = (stringIndex: number, fret: number): FretPosition => ({ stringIndex, fret });
+const C = [at(1, 3), at(2, 2), at(3, 0)];
+
+describe('choosing the notes of a bar', () => {
+  it('puts a note in and takes it out, lowest string first', () => {
+    const notes = [at(3, 0), at(1, 3), at(2, 2)].reduce<FretPosition[]>(toggleNote, []);
+    expect(notes).toEqual(C);
+    expect(toggleNote(notes, at(2, 2))).toEqual([at(1, 3), at(3, 0)]);
+  });
+
+  it('keeps one per string: another on it takes its place', () => {
+    expect(toggleNote(C, at(1, 5))).toEqual([at(1, 5), at(2, 2), at(3, 0)]);
+  });
+
+  it('takes no more than it has room for, but still lets one be moved or taken out', () => {
+    const full = [...C, at(4, 1)];
+    expect(full).toHaveLength(MAX_NOTES);
+    expect(toggleNote(full, at(5, 0))).toBe(full);
+    expect(toggleNote(full, at(4, 3))).toEqual([...C, at(4, 3)]);
+    expect(toggleNote(full, at(4, 1))).toEqual(C);
+  });
+
+  it('saves only where the notes are', () => {
+    const heard = C.map((n) => ({ ...n, midi: 60, note: 'C' }));
+    expect(toggleNote(heard, at(4, 1))).toEqual([...C, at(4, 1)]);
+    expect(toggleNote(heard, at(3, 0))).toEqual(C.slice(0, 2));
+  });
+});
 
 describe('editing a progression', () => {
-  it('starts with the first bar and may repeat a chord', () => {
-    const p = [1, 1, 4, 5].reduce<Progression | undefined>(addBar, undefined)!;
-    expect(degrees(p)).toEqual([1, 1, 4, 5]);
-    expect(p.target).toBe('third');
+  const p = patchBar(patchBar(undefined, 0, { notes: C }), 2, { notes: [at(0, 1)], target: 'root' });
+  const filled = (x: Progression) => x.bars.map((b) => b.notes.length);
+
+  it('starts with the first change, with every bar there', () => {
+    expect(createProgression()).toEqual({ target: 'third', bars: Array(BARS).fill({ notes: [] }) });
+    expect(filled(p)).toEqual([3, 0, 1, 0]);
   });
 
-  it('keeps how it is played when a bar is added', () => {
-    expect(addBar({ bars: [], target: 'root', swing: true, drums: true }, 2)).toEqual({
-      bars: [{ degree: 2 }],
-      target: 'root',
-      swing: true,
-      drums: true,
-    });
-  });
-
-  it('stops at the longest length', () => {
-    let p: Progression | undefined;
-    for (let i = 0; i < MAX_BARS + 3; i++) p = addBar(p, 1);
-    expect(p!.bars).toHaveLength(MAX_BARS);
-  });
-
-  it('moves, changes and removes one bar, leaving the original alone', () => {
-    const p: Progression = { target: 'fifth', bars: [{ degree: 1 }, { degree: 4 }, { degree: 5 }] };
-    expect(degrees(moveBar(p, 2, -1))).toEqual([1, 5, 4]);
+  it('moves and clears one bar, leaving the original alone', () => {
+    expect(filled(moveBar(p, 2, -1))).toEqual([3, 1, 0, 0]);
+    expect(moveBar(p, 2, -1).bars[1].target).toBe('root');
     expect(moveBar(p, 0, -1)).toBe(p);
-    expect(patchBar(p, 1, { seventh: true }).bars[1]).toEqual({ degree: 4, seventh: true });
-    expect(degrees(removeBar(p, 0))).toEqual([4, 5]);
-    expect(degrees(p)).toEqual([1, 4, 5]);
+    expect(moveBar(p, BARS - 1, 1)).toBe(p);
+    expect(clearBar(p, 2).bars[2]).toEqual({ notes: [] });
+    expect(filled(p)).toEqual([3, 0, 1, 0]);
+  });
+
+  it('finds the next bar without notes, going round', () => {
+    expect(nextEmptyBar(p, 0)).toBe(1);
+    expect(nextEmptyBar(p, 2)).toBe(3);
+    const last = patchBar(patchBar(p, 3, { notes: C }), 1, { notes: [] });
+    expect(nextEmptyBar(last, 2)).toBe(1);
+    expect(nextEmptyBar(patchBar(last, 1, { notes: C }), 2)).toBeNull();
   });
 });
 
 describe('saving a progression', () => {
   const progression: Progression = {
     target: 'guide',
-    bars: [{ degree: 1 }, { degree: 5, seventh: true, target: 'root' }, { degree: 7, outside: { root: 10, type: 'maj' } }],
+    bars: [{ notes: C, chordId: '9:m7' }, { notes: [] }, { notes: [at(0, 1)], target: 'root' }, { notes: [] }],
     swing: true,
     drums: true,
   };
+  const withOne = createFretboard({ progression });
+  const first = (board: { sections: unknown[] }) => board.sections[0] as Fretboard;
 
-  it('survives export and import', () => {
-    const [read] = deserializeBoards(serializeBoard(createBoard({ keyId: '0:major', progression })));
-    expect(cloneBoard(read).progression).toEqual(progression);
+  it('survives export and import, and a reload', () => {
+    const [read] = deserializeBoards(serializeBoard(createBoard({ sections: [withOne] })));
+    expect(first(cloneBoard(read)).progression).toEqual(progression);
+    expect((normalizeSections({ sections: [withOne] })[0] as Fretboard).progression).toEqual(progression);
   });
 
-  it('copies deep, so a duplicated board has its own', () => {
-    const board = createBoard({ progression });
-    const copy = cloneBoard(board);
+  it('copies deep, so a duplicated fretboard has its own', () => {
+    const copy = cloneFretboard(withOne);
     expect(copy.progression).toEqual(progression);
-    expect(copy.progression!.bars[0]).not.toBe(progression.bars[0]);
+    expect(copy.progression!.bars[0].notes[0]).not.toBe(progression.bars[0].notes[0]);
   });
 
-  it('leaves boards without one as they were', () => {
+  it('leaves fretboards without one as they were', () => {
     expect(normalizeProgression(undefined)).toBeUndefined();
-    expect(cloneBoard(createBoard()).progression).toBeUndefined();
+    expect(cloneFretboard(createFretboard()).progression).toBeUndefined();
   });
 
-  it('drops junk', () => {
+  it('drops the one that used to be the song’s', () => {
+    const old = { ...createBoard(), progression: { target: 'third', bars: [{ degree: 1 }] } };
+    expect(cloneBoard(old)).not.toHaveProperty('progression');
+  });
+
+  it('drops junk, and always has every bar', () => {
     expect(normalizeProgression({ bars: 'x' })).toBeUndefined();
-    expect(
-      normalizeProgression({
-        target: 'nope',
-        bars: [{ degree: 0 }, null, { degree: 2, target: 'bad', seventh: 'yes' }, { degree: 8 }, { degree: 1.5 }],
-      }),
-    ).toEqual({ target: 'third', bars: [{ degree: 2 }] });
-    const outside = [{ root: 12, type: 'maj' }, { root: 1, type: 'nope' }, { root: 1.5, type: '7' }, 'x', null];
-    expect(normalizeProgression({ bars: outside.map((o) => ({ degree: 1, outside: o })), swing: 'yes', drums: 1 })).toEqual({
-      target: 'third',
-      bars: outside.map(() => ({ degree: 1 })),
-    });
-    expect(normalizeProgression({ bars: Array(40).fill({ degree: 1 }) })!.bars).toHaveLength(MAX_BARS);
+    const empty = Array(BARS).fill({ notes: [] });
+    expect(normalizeProgression({ bars: [], target: 'nope', swing: 'yes', drums: 1 })).toEqual({ target: 'third', bars: empty });
+    expect(normalizeProgression({ bars: [{ degree: 1 }, null, 'x', { notes: 'x', chordId: 'x', target: 1 }] })!.bars).toEqual(empty);
+    expect(normalizeProgression({ bars: Array(9).fill({ notes: [] }) })!.bars).toHaveLength(BARS);
+    const notes = [at(3, 0), at(1, 3), at(1, 5), at(9, 0), at(2, -1), at(2, 1.5), at(2, 99), null, { fret: 1 }];
+    expect(normalizeProgression({ bars: [{ notes }] })!.bars[0].notes).toEqual([at(1, 3), at(3, 0)]);
+    const many = [0, 1, 2, 3, 4, 5].map((s) => at(s, 0));
+    expect(normalizeProgression({ bars: [{ notes: many }] })!.bars[0].notes).toHaveLength(MAX_NOTES);
   });
 });

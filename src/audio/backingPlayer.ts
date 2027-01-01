@@ -4,16 +4,16 @@
  * edits are heard while it plays. No React.
  */
 
-import { barAfter, BarRange, Beat, getTuning, loopedBars, openStringMidi } from '../music-theory';
+import { barAfter, BarRange, Beat, filledBars, loopedBars } from '../music-theory';
 import type { StrummingPattern } from '../types';
 import { clickOn, drumHits, Metronome, slotSeconds, strokes, Volumes } from './backing';
 import { openBacking } from './guitarPlayer';
 import type { GuitarId } from './guitars';
 
 export interface Song {
-  /** Each bar's fingering, fret per string (null = not played). */
-  bars: (number | null)[][];
-  /** The bars that loop; null = all of them. */
+  /** What each bar plays, a MIDI note per string (null = not played); null = skip the bar. */
+  bars: ((number | null)[] | null)[];
+  /** The bars that loop; null = all those that play. */
   loop: BarRange | null;
   pattern: StrummingPattern;
   /** The tempo on a round of the loop, counting from 0: practice may speed up. */
@@ -38,9 +38,6 @@ const SLOTS = 8;
 const AHEAD = 0.2;
 const CHECK_EVERY = 0.025;
 
-/** Chord fingerings are E Standard; fretboards show sounding pitches, so they agree. */
-const TUNING = getTuning('standard')!;
-
 /** Count one bar in, play from `start`, and loop until stopped. */
 export function playBacking(readSong: () => Song, onBeat: (beat: Beat) => void, start: number): Playing {
   const backing = openBacking(readSong().volumes);
@@ -58,11 +55,12 @@ export function playBacking(readSong: () => Song, onBeat: (beat: Beat) => void, 
 
   const scheduleSlot = () => {
     const { bars, loop, pattern, bpm, swing, drums, metronome, guitar } = readSong();
-    if (bars.length === 0) return;
-    const range = loopedBars(loop, bars.length);
-    // Bars may have been removed since the last strum.
-    if (bar >= bars.length) bar = range.from;
-    const next = jumpTo !== null && jumpTo < bars.length ? jumpTo : bar < 0 ? range.from : barAfter(bar, bars.length, range);
+    const filled = filledBars(bars);
+    if (filled.length === 0) return;
+    const looped = loopedBars(filled, loop);
+    // A bar may have lost its notes since the last strum.
+    if (bar >= 0 && !bars[bar]) bar = looped[0];
+    const next = jumpTo !== null && bars[jumpTo] ? jumpTo : bar < 0 ? looped[0] : barAfter(bar, filled, looped);
 
     if (slot % 2 === 0) {
       const beat = slot / 2;
@@ -71,12 +69,12 @@ export function playBacking(readSong: () => Song, onBeat: (beat: Beat) => void, 
       if (click) backing.click(at, click === 'strong');
     }
     if (bar >= 0) {
-      const frets = bars[bar];
-      const fingering = frets.join();
-      if (fingering !== sounding) backing.dampAt(at);
-      sounding = fingering;
-      for (const { stringIndex, fret, force, delay, muted } of strokes(frets, pattern.slots[slot] ?? { hit: null })) {
-        backing.play(guitar, { stringIndex, midi: openStringMidi(TUNING, stringIndex) + fret, force, at: at + delay, muted });
+      const pitches = bars[bar]!;
+      const notes = pitches.join();
+      if (notes !== sounding) backing.dampAt(at);
+      sounding = notes;
+      for (const { delay, ...note } of strokes(pitches, pattern.slots[slot] ?? { hit: null })) {
+        backing.play(guitar, { ...note, at: at + delay });
       }
       if (drums) for (const { drum, force } of drumHits(slot)) backing.drum(drum, force, at);
     }
@@ -84,7 +82,7 @@ export function playBacking(readSong: () => Song, onBeat: (beat: Beat) => void, 
     at += slotSeconds(bpm(round), slot, swing);
     slot++;
     if (slot === SLOTS) {
-      if (bar === range.to) round++;
+      if (bar === looped[looped.length - 1]) round++;
       opening = jumpTo !== null;
       bar = next;
       jumpTo = null;
@@ -98,7 +96,7 @@ export function playBacking(readSong: () => Song, onBeat: (beat: Beat) => void, 
     // burst of everything missed.
     if (at < backing.now()) at = backing.now() + 0.05;
     const until = backing.now() + AHEAD;
-    while (at < until && readSong().bars.length > 0) scheduleSlot();
+    while (at < until && filledBars(readSong().bars).length > 0) scheduleSlot();
   };
   schedule();
   const timer = setInterval(schedule, CHECK_EVERY * 1000);
