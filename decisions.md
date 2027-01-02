@@ -1007,3 +1007,26 @@ color comes from its position. Notes pinned by hand to match a chord's old color
 The brush still offers the degrees' colors, to paint degrees by hand. The **Major** and
 **Minor** tags of the key table keep their orange and blue: they are words in a table, never
 on the neck.
+
+## 37. Each bar says its chord's numeral in the key (adds to #32)
+**2027-01-02 · Accepted**
+
+**Context.** The key table teaches that C is the V of F, and the bars under a fretboard play
+C, F and Bb, but nothing joined the two: what a progression *does* had to be worked out.
+
+**Decision.** Under each bar's chord goes its numeral, from one pure function, `chordNumeral`
+(`harmony.ts`), which writes the table's too. It is worked out, not saved.
+
+- *The same numeral as in the table, and no more*: C7 in F is V, not V7. The 7 is in the name
+  just above, and the numeral is there to be found in the table.
+- *Cased by the chord played*, not by the key's: an E in A minor is V, where the table has v.
+  That difference is the point of using it. A sus chord has no 3rd, so the key's decides.
+- *Counted in the key's scale*, as in #15: G is VII in A minor, not bVII. A root outside the
+  key is the degree it is usually heard as, lowered or raised: Bb is bVII in C major. That
+  holds even where the name takes another letter: B in Db major, which would be a Cb.
+- *The key* is the one the bar's notes are read in (#32): the fretboard's or the song's,
+  whichever has seven notes. With only a pentatonic or blues key, the scale it comes from
+  counts, so a blues in A is I IV V. With no key, no numeral: guessing one could be wrong.
+- *No color.* In the bars, colors are degrees of the chord (#36); this is one of the key.
+
+**Consequences.** Bars are a line taller when there is a key.

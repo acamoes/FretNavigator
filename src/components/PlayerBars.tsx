@@ -14,9 +14,10 @@ interface Props {
 }
 
 /**
- * The bars under a fretboard, each with its chord and the notes chosen for it. The one
- * sounding is filled in and counts its beats; the one coming is outlined. Target notes
- * wear the color they have on the fretboard.
+ * The bars under a fretboard, each with its chord, its numeral in the key and the notes
+ * chosen for it. The one sounding is filled in and counts its beats; the one coming is
+ * outlined. Target notes wear the color they have on the fretboard; the numeral has none,
+ * since those colors are degrees of the chord, not of the key.
  */
 export function PlayerBars({ chords, at, looped, editing, onPick }: Props) {
   return (
@@ -67,6 +68,7 @@ function BarNotes({ chord, landing }: { chord: BarChord; landing: boolean }) {
   return (
     <>
       <span className="player__chord">{chord.name}</span>
+      {chord.numeral && <span className="player__numeral">{chord.numeral}</span>}
       <span className="player__notes">
         {[...chord.notes, ...added].map(({ pc, note }, i) => {
           const target = targets.find((t) => t.pc === pc);

@@ -842,6 +842,11 @@ textarea:focus {
 .player__bar:not(.player__bar--on) .player__chord {
   color: var(--ink);
 }
+.player__numeral {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+}
 .player__notes {
   display: flex;
   flex-wrap: wrap;
@@ -998,6 +1003,10 @@ textarea:focus {
   /* A long chord name takes the whole width; an empty bar keeps its number. */
   .player__number:has(~ .player__chord) {
     display: none;
+  }
+  .player__numeral {
+    font-size: 12px;
+    line-height: 15px;
   }
   .player__notes {
     flex-wrap: nowrap; /* a seventh chord's four notes just fit */

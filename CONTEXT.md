@@ -46,6 +46,12 @@ _Avoid_: type (that is any chord's full kind, sevenths included), mode
 A major chord with a minor 7th (G7), on whatever degree of the key it falls.
 _Avoid_: dominant alone (that is the 5th degree's function, whatever its chord)
 
+**Numeral**:
+The degree of the key a chord stands on, in roman numerals: capitals for a major
+chord, small letters for a minor one (V, ii, vii°). Counted in the key's own scale, so
+G is VII in A minor; a root outside it is a lowered or raised degree (bVII).
+_Avoid_: degree alone (a note of a chord has one too, counted from the chord's root)
+
 ### Progressions
 
 **Progression**:

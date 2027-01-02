@@ -70,6 +70,18 @@ describe('the chords of a progression', () => {
     expect(names({ ...full, keyId: '7:minor-pentatonic' })).toEqual(['Bb']); // five notes are enough to spell
   });
 
+  it('have a numeral in the key that spells them, and none without a key or a chord', () => {
+    const numerals = (n: Neck, key?: string) => progressionChords(n, key).map((c) => c?.numeral ?? null);
+    expect(numerals(neck([C, F, '', G7]), C_MAJOR)).toEqual(['I', 'IV', null, 'V']);
+    expect(numerals(neck([C, F, '', G7]), '5:major')).toEqual(['V', 'I', null, 'II']);
+    expect(numerals(neck([C, F, G]))).toEqual([null, null, null]);
+    expect(numerals(neck(['x3xxxx', C]), C_MAJOR)).toEqual([null, 'I']);
+    // The fretboard's key before the song's, but one of seven notes before a pentatonic
+    expect(numerals(neck([AM, C], undefined, { keyId: '9:minor' }), C_MAJOR)).toEqual(['i', 'III']);
+    expect(numerals(neck([AM, C], undefined, { keyId: '9:minor-pentatonic' }), C_MAJOR)).toEqual(['vi', 'I']);
+    expect(numerals(neck([AM, C], undefined, { keyId: '9:minor-pentatonic' }))).toEqual(['i', 'III']);
+  });
+
   it('come with the notes chosen, from the lowest up, and what each is in the chord', () => {
     expect(notes(neck([C, G7]))).toEqual(['R=C 3=E 5=G', 'R=G b7=F 3=B 5=D']);
     expect(read(neck([C]))[0].notes.map((n) => n.midi)).toEqual([48, 52, 55]);

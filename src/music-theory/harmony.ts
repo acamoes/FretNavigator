@@ -6,7 +6,7 @@
  * at a glance. Pure — no React, no store.
  */
 
-import { ChordType, chordId, getChordType } from './chords';
+import { ChordType, chordId, getChordType, parseChordId } from './chords';
 import { mod12, noteName, PitchClass } from './notes';
 import { getScaleType, parseKeyId, ScaleType } from './scales';
 
@@ -142,6 +142,12 @@ function matchChordType(signature: number[], candidateIds: string[]): ChordType 
   return null;
 }
 
+/** A degree in roman numerals, by the quality of the chord on it: "V", "ii", "vii°", "III+". */
+function romanNumeral(step: number, chord: number[]): string {
+  const numeral = chord.includes(3) ? NUMERALS[step].toLowerCase() : NUMERALS[step];
+  return numeral + (chord.includes(6) ? '°' : chord.includes(8) ? '+' : '');
+}
+
 /** Stack scale thirds on every degree: indices i, i+2, i+4 (+6 for the seventh). */
 function diatonicChords(pcs: PitchClass[], notes: string[], root: PitchClass): DiatonicChord[] {
   return pcs.map((chordRoot, i) => {
@@ -152,9 +158,6 @@ function diatonicChords(pcs: PitchClass[], notes: string[], root: PitchClass): D
     const seventh = matchChordType(signature(pick([0, 2, 4, 6])), SEVENTH_IDS);
 
     const rootName = notes[i];
-    const minorish = triad?.id === 'min' || triad?.id === 'dim';
-    const suffix = triad?.id === 'dim' ? '°' : triad?.id === 'aug' ? '+' : '';
-    const numeral = (minorish ? NUMERALS[i].toLowerCase() : NUMERALS[i]) + suffix;
 
     // The 7th degree is a leading tone only when it's a semitone below the tonic;
     // a whole tone below (natural minor, mixolydian…) is a subtonic.
@@ -167,7 +170,7 @@ function diatonicChords(pcs: PitchClass[], notes: string[], root: PitchClass): D
 
     return {
       degree: i + 1,
-      numeral,
+      numeral: romanNumeral(i, triad?.intervals ?? []),
       quality: triad ? QUALITIES[triad.id] : '—',
       rootName,
       triadId: triad ? chordId(chordRoot, triad.id) : '',
@@ -240,6 +243,32 @@ export function rootsInKey(keyId: string): RootOption[] {
     }
     return { root, degree: usual, name: plain[0] };
   });
+}
+
+/**
+ * Any chord's numeral in a key, written as in the key's table: counted in its scale, and
+ * cased by the chord's own quality, so an E in A minor is V where the table has v. A root
+ * outside the key is the degree it is usually heard as, lowered or raised: Bb is bVII in C
+ * major. Scales with fewer than seven notes count in the one they come from. Null without a key.
+ */
+export function chordNumeral(chord: string, keyId: string | null | undefined): string | null {
+  const key = keyId ? parseKeyId(keyId) : null;
+  const parsed = parseChordId(chord);
+  if (!key || !parsed) return null;
+  const scale = (key.scale.within ? getScaleType(key.scale.within)! : key.scale).intervals;
+  const root = mod12(parsed.root - key.root);
+
+  const inScale = scale.indexOf(root);
+  // The blues' extra note is its 5th lowered, as it is spelled.
+  const outside = key.scale.intervals.includes(root) ? scale.indexOf(root + 1) : USUAL_DEGREE[root] - 1;
+  const step = inScale >= 0 ? inScale : outside;
+  const accidental = root < scale[step] ? 'b' : root > scale[step] ? '#' : '';
+
+  // A sus chord has no 3rd to say minor or major: the key's does, if it has the root.
+  const { intervals } = parsed.type;
+  const suspended = !intervals.includes(3) && !intervals.includes(4);
+  const third = inScale >= 0 ? mod12(scale[mod7(step + 2)] - root) : 4;
+  return accidental + romanNumeral(step, suspended ? [third] : intervals);
 }
 
 /**

@@ -8,7 +8,7 @@ import { readChord } from './chordFinder';
 import { chordToneRoles, parseChordId } from './chords';
 import { Degree, degreesOver, spellAbove } from './degrees';
 import { getTuning, openStringMidi, soundingFret } from './fretboard';
-import { noteNamesIn, rootsInKey } from './harmony';
+import { chordNumeral, noteNamesIn, rootsInKey } from './harmony';
 import { INTERVALS } from './intervals';
 import { mod12, noteName, NoteNamer, PitchClass } from './notes';
 import { getScaleType, parseKeyId } from './scales';
@@ -65,6 +65,8 @@ export interface BarChord {
   chordId: string | null;
   /** Spelled as the key spells it, e.g. "Bbmaj7"; "?" without a chord. */
   name: string;
+  /** Its degree in the key the bar is read in, e.g. "V"; null without a key or a chord. */
+  numeral: string | null;
   /** The chords the notes can be, likeliest first. */
   options: { id: string; name: string }[];
   /** What the chord is made of, from its root up, chosen or not. Empty without one. */
@@ -120,10 +122,11 @@ export function progressionChords(
   const { progression } = neck;
   if (!progression) return Array<null>(BARS).fill(null);
   const keys = [neck.keyId, songKeyId];
-  const spelled = keys.map((id) => noteNamesIn(id)).find((n) => n !== null);
+  // A key of seven notes, the neck's first; else the one there is.
+  const keyId = keys.find((id) => namesInKey(id)) ?? keys.find((id) => noteNamesIn(id));
+  const spelled = noteNamesIn(keyId);
   const names =
-    keys.map(namesInKey).find((n) => n !== null) ??
-    namesWithoutKey(nameOf ?? ((pc) => spelled?.[pc] ?? noteName(pc, neck.preferFlats)));
+    namesInKey(keyId) ?? namesWithoutKey(nameOf ?? ((pc) => spelled?.[pc] ?? noteName(pc, neck.preferFlats)));
 
   const chords = progression.bars.map((bar) => readBar(bar, neck, names));
   const filled = filledBars(chords);
@@ -138,6 +141,7 @@ export function progressionChords(
     const targetId = targetIn(i);
     return {
       ...rest,
+      numeral: chord.chordId && chordNumeral(chord.chordId, keyId),
       targetId,
       targets: degrees ? targetsOf(targetId, chord.tones, degrees, notesOf(before)) : [],
       changes: differ({ ...chord, targetId }, before),
@@ -146,7 +150,7 @@ export function progressionChords(
 }
 
 /** A bar before knowing what comes before it. `degrees` are the seven notes over its chord. */
-type ReadBar = Omit<BarChord, 'targetId' | 'targets' | 'changes'> & { degrees?: Degree[] };
+type ReadBar = Omit<BarChord, 'numeral' | 'targetId' | 'targets' | 'changes'> & { degrees?: Degree[] };
 
 function readBar(bar: ProgressionBar, neck: Neck, names: Names): ReadBar | null {
   const tuning = getTuning(neck.tuningId) ?? getTuning('standard')!;

@@ -3,6 +3,7 @@ import {
   ALL_PITCH_CLASSES,
   chordToneRoles,
   chordDisplayName,
+  chordNumeral,
   intervalLabel,
   keyPitchClasses,
   mod12,
@@ -242,6 +243,61 @@ describe('diatonic harmony', () => {
   it('returns null for an unparseable key', () => {
     expect(keySummary('99:bogus')).toBeNull();
     expect(keySummary('')).toBeNull();
+  });
+});
+
+describe('the numeral of a chord in a key', () => {
+  const C_MAJOR = '0:major';
+  const A_MINOR = '9:minor';
+
+  it('is the table’s for every chord the key builds, triad or seventh', () => {
+    for (const root of ALL_PITCH_CLASSES) {
+      for (const scale of SCALE_TYPES) {
+        const key = keyId(root, scale.id);
+        for (const c of keySummary(key)!.chords) {
+          expect([chordNumeral(c.triadId, key), chordNumeral(c.seventhId, key)]).toEqual([c.numeral, c.numeral]);
+        }
+      }
+    }
+  });
+
+  it('is cased by the chord itself, not by the one the key has there', () => {
+    expect(chordNumeral('4:maj', A_MINOR)).toBe('V'); // E, where the key has Em
+    expect(chordNumeral('2:7', C_MAJOR)).toBe('II'); // D7
+    expect(chordNumeral('5:min', C_MAJOR)).toBe('iv'); // Fm
+    expect(chordNumeral('7:aug', C_MAJOR)).toBe('V+');
+    expect(chordNumeral('11:dim7', C_MAJOR)).toBe('vii°');
+  });
+
+  it('of a sus chord, which has no 3rd, goes by the key’s', () => {
+    expect(chordNumeral('2:sus4', C_MAJOR)).toBe('ii');
+    expect(chordNumeral('7:sus4', C_MAJOR)).toBe('V');
+    expect(chordNumeral('11:sus4', C_MAJOR)).toBe('vii');
+    expect(chordNumeral('10:sus2', C_MAJOR)).toBe('bVII');
+  });
+
+  it('lowers or raises a degree for a root outside the key, counted in its scale', () => {
+    const roots = (key: string, pcs: number[]) => pcs.map((pc) => chordNumeral(chordId(pc, 'maj'), key));
+    expect(roots(C_MAJOR, [1, 3, 6, 8, 10])).toEqual(['bII', 'bIII', '#IV', 'bVI', 'bVII']);
+    expect(roots(A_MINOR, [0, 5, 7])).toEqual(['III', 'VI', 'VII']);
+    expect(chordNumeral('8:dim', A_MINOR)).toBe('#vii°'); // G#dim
+    expect(chordNumeral('11:maj', '1:major')).toBe('bVII'); // B in Db major, though not written Cb
+    for (const scale of SCALE_TYPES) {
+      const numerals = roots(keyId(0, scale.id), [...ALL_PITCH_CLASSES]);
+      expect(new Set(numerals).size).toBe(12);
+      numerals.forEach((n) => expect(n).toMatch(/^[b#]?[IV]+$/));
+    }
+  });
+
+  it('counts pentatonics and blues in the scale they come from', () => {
+    expect(['9:7', '2:7', '4:7'].map((c) => chordNumeral(c, '9:blues'))).toEqual(['I', 'IV', 'V']);
+    expect(chordNumeral('3:maj', '9:blues')).toBe('bV'); // Eb, the blue note
+    expect(chordNumeral('4:min', '7:major-pentatonic')).toBe('vi');
+  });
+
+  it('needs a key and a chord', () => {
+    expect(chordNumeral('0:maj', undefined)).toBeNull();
+    expect(chordNumeral('nope', C_MAJOR)).toBeNull();
   });
 });
 
