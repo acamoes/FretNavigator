@@ -126,8 +126,8 @@ _Avoid_: glissando, slur (that is the hammer-on / pull-off arc)
 ### Fretboards
 
 **Fretboard chords**:
-The chords shown together on one fretboard, each in its own color. They don't play
-and are independent of its progression.
+The chords shown together on one fretboard, each in its own light color: the earthy ones
+belong to the degrees. They don't play and are independent of its progression.
 _Avoid_: progression
 
 **Pinned note**:

@@ -42,18 +42,20 @@ export const OUTLINE_PRESETS: OutlinePreset[] = [
 ];
 
 /**
- * Distinct, harmonious colors assigned by position to chords in a progression.
- * Cycles if the progression is longer than the palette.
+ * Colors assigned by position to the chords of a fretboard. Cycles if there are more
+ * chords than colors. All light, with dark text on them: the earthy ones with white text
+ * are the degrees' (`intervals.ts`), which show on the same neck. The first four are
+ * told apart by color-blind eyes too, from each other and from the degrees.
  */
 export const CHORD_PALETTE: string[] = [
-  '#b23a2e', // terracotta
-  '#4c7a99', // dusty blue
-  '#7e9b67', // sage
-  '#d2a24c', // ochre
-  '#8a6aa0', // violet
-  '#4fa093', // teal
-  '#a85a8e', // plum
-  '#c77a3e', // burnt orange
+  '#e8b543', // gold
+  '#87a0f0', // periwinkle
+  '#eda4cc', // pink
+  '#94e7b1', // mint
+  '#6fd3f2', // sky
+  '#fba582', // coral
+  '#cf8ad4', // orchid
+  '#c0c3a6', // stone
 ];
 
 export function chordColor(index: number): string {

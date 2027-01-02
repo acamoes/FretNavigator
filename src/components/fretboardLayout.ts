@@ -490,17 +490,18 @@ function computeHighlight(
 
   // 2. Chord progression tone (one color per chord; pie split when shared).
   if (chordHit) {
-    // In refine mode, a "candidate" (unselected) note renders hollow/dashed.
+    // In refine mode, a "candidate" (unselected) note renders pale and dashed. Its outline
+    // and text are brown: the chord colors are too light to read on the neck.
     if (chordHit.keepState === 'candidate') {
       return {
         layer: 'chord',
         keepState: 'candidate',
         segments: chordHit.colors,
         chordRoot: false,
-        fill: 'transparent',
-        stroke: chordHit.colors[0],
+        fill: tint(chordHit.colors[0], 0.3),
+        stroke: '#53413c',
         strokeDasharray: '3 3',
-        textColor: chordHit.colors[0],
+        textColor: '#53413c',
         bold: false,
       };
     }

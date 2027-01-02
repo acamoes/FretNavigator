@@ -981,3 +981,29 @@ its notes, for the neck, its pickers, chips and legend, and the report.
 **Consequences.** Boards with a key may show other names than before, with no data change.
 F# major shows its E#, as in the table. A string can be labelled Db (its tuning) and its open
 note C# (a key that has it, or an A chord): each is right about its own.
+
+## 36. Chords have colors of their own, apart from the degrees' (amends #2)
+**2027-01-02 · Accepted**
+
+**Context.** Fretboard chords took their colors from the same palette as the degrees (#21):
+the first chord was the root's red, the second the 5th's blue, the third the 3rd's green. Both
+are on the neck together, with the legend under it and target notes on top, so one color
+said two things.
+
+**Decision.** The degrees keep theirs, which were chosen one by one. `CHORD_PALETTE` is new:
+**light colors with dark text**, where the degrees are earthy with white text.
+
+- *Lightness, not only hue.* Seven degrees and eight chords are too many to tell apart by
+  hue. This way a chord's color never reads as a degree's, whatever its hue.
+- *Measured, not picked by eye.* The first four (gold, periwinkle, pink, mint) are at least 15
+  apart from each other and from every degree (OKLab × 100), and 8 with red-green color
+  blindness. The other four are closer to each other; few fretboards have that many.
+- *A root's black ring limits how dark they can be*: on a navy it would be lost.
+- *While choosing notes to keep*, the notes not chosen are pale with a brown outline and
+  text, as the chord's own color is now too light to write with.
+
+**Consequences.** Every board shows its chords in other colors, with no data change: a chord's
+color comes from its position. Notes pinned by hand to match a chord's old color no longer do.
+The brush still offers the degrees' colors, to paint degrees by hand. The **Major** and
+**Minor** tags of the key table keep their orange and blue: they are words in a table, never
+on the neck.

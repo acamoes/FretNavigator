@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { buildFretboardModel, effectiveRootNote, noteNamer, strumPath } from './fretboardLayout';
+import { buildFretboardModel, effectiveRootNote, noteNamer, pickTextColor, strumPath } from './fretboardLayout';
 import { createFretboard } from '../store/factories';
-import { DEFAULT_NOTE_STYLE } from '../store/colorPresets';
+import { CHORD_PALETTE, DEFAULT_NOTE_STYLE } from '../store/colorPresets';
 import { chordDisplayName, DEGREE_COLORS, progressionChords, TUNINGS } from '../music-theory';
 
 describe('chord voicing (keep) + refine', () => {
@@ -38,6 +38,26 @@ describe('chord voicing (keep) + refine', () => {
 
     expect(kept).toHaveLength(1);
     expect(candidate.length).toBeGreaterThan(0);
+  });
+});
+
+// Both show on the same neck, so a chord's color must never read as a degree.
+describe('chord colors', () => {
+  it('are light with dark text, where the degrees are dark with white text', () => {
+    const text = (colors: string[]) => [...new Set(colors.map(pickTextColor))];
+    expect(text(DEGREE_COLORS.map((d) => d.color))).toEqual(['#ffffff']);
+    expect(text(CHORD_PALETTE)).toEqual(['#12151c']);
+    expect(new Set(CHORD_PALETTE).size).toBe(8);
+  });
+
+  it('are not what writes a note while choosing which to keep', () => {
+    const fb = { ...createFretboard(), chords: CHORD_PALETTE.map(() => ({ id: '0:maj' })) };
+    CHORD_PALETTE.forEach((color, chordIndex) => {
+      const { cells } = buildFretboardModel(fb, { refine: { chordIndex, keepKeys: new Set() } });
+      const { fill, stroke, textColor } = cells.find((c) => c.pc === 0)!.highlight;
+      expect(pickTextColor(fill)).toBe('#12151c');
+      expect([stroke, textColor]).not.toContain(color);
+    });
   });
 });
 

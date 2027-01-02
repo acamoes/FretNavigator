@@ -101,7 +101,7 @@ layer (`src/store/`), which persists locally — there is no network tier.
 | `src/store/usePlayer.ts` | Transient, not saved: the fretboard played last, the bar being edited, the backing track's current beat, loop, practice speed and how it climbs, metronome, cue lead, following the chord, frets. |
 | `src/store/progression.ts` | Pure edits of a fretboard's progression: put a note in a bar or take it out (one per string, four at most), change, move, clear a bar. |
 | `src/store/factories.ts` | Constructors + normalizers: `createBoard/createFretboard/createTabSection/createStrummingPattern`, `clone*`, `normalizeChords/normalizeSections/normalizeProgression`, `uid`. |
-| `src/store/colorPresets.ts` | Color palettes (brush, `CHORD_PALETTE`, default note style) and `intervalBrushStyle` (what the interval brush paints). |
+| `src/store/colorPresets.ts` | Color palettes (brush, `CHORD_PALETTE`, light so that no chord looks like a degree, default note style) and `intervalBrushStyle` (what the interval brush paints). |
 | `src/store/pinnedNotes.ts` | `paintNote`: what a click with the brush does to the pinned notes (pin, add a second color, take a color off); `eraseNote`: unpin whatever the colors. Pure. |
 | `src/store/ioBoard.ts` | JSON export/import: one board (`downloadBoard`) or the whole library (`downloadLibrary`); `deserializeBoards` reads either shape. |
 
